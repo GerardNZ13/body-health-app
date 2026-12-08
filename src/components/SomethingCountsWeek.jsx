@@ -62,7 +62,7 @@ export default function SomethingCountsWeek({ todayKey, data, togetherWith, addM
                 onClick={() => setRestDay(d.date, d.status !== 'rest')}
               >
                 <span className="counts-day-name">{formatDay(d.date)}</span>
-                <span className="counts-day-mark" aria-hidden>{d.status === 'counts' ? '✓' : d.status === 'rest' ? 'rest' : ''}</span>
+                <span className="counts-day-mark" aria-hidden>{d.status === 'counts' ? '✓' : d.status === 'rest' ? '○' : ''}</span>
                 <span className="counts-day-label small">{STATUS_LABEL[d.status]}{d.stamina ? ' · stamina' : ''}</span>
               </button>
             </li>
