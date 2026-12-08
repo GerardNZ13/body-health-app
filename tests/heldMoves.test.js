@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { EXERCISES_BASELINE } from '../src/data/exercises.js'
 import { getHeldGroupIds, filterSuggestionText, filterLibrary } from '../src/data/heldMoves.js'
 import { getWorkoutFromLibrary, nextSessionType, formatWorkoutForDisplay } from '../src/utils/workoutFromLibrary.js'
-import { buildExerciseSuggestionPrompt } from '../src/services/ai.js'
+import { buildExerciseSuggestionPrompt, buildUserPrompt } from '../src/services/ai.js'
 import { AI_LIBRARY, HELD_NAMES as AI_HELD_NAMES } from './fixtures/aiLibrary.js'
 
 // Typed from the approved plan: 25 of the 75 built-in moves are held.
@@ -125,4 +125,18 @@ test('lines of an AI reply that name a held move are left out', () => {
   assert.match(text, /Glute bridge/)
   assert.doesNotMatch(text, /Kettlebell swings/)
   assert.doesNotMatch(text, /Plank hold/)
+})
+
+test('every move in the AI-made library outside the held list stays, a breathing reminder included', () => {
+  const filtered = filterLibrary(AI_LIBRARY, NOTHING_CLEARED)
+  const all = Object.values(AI_LIBRARY).flatMap((tiers) => Object.values(tiers).flat().map((e) => e.name))
+  const kept = Object.values(filtered).flatMap((tiers) => Object.values(tiers).flat().map((e) => e.name))
+  assert.deepEqual(kept.sort(), all.filter((n) => !AI_HELD_NAMES.includes(n)).sort())
+  assert.ok(kept.includes('Chair squat'))
+})
+
+// Review finding: the Weight page's AI insights ask for Bronze to Platinum options too.
+test('the AI insights prompt names the held groups while they are held', () => {
+  assert.match(buildUserPrompt([], [], null, '', NOTHING_CLEARED), /Never suggest these/)
+  assert.doesNotMatch(buildUserPrompt([], [], null, '', []), /Never suggest these/)
 })

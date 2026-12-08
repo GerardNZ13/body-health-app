@@ -12,8 +12,8 @@ export const HOLD_GROUPS = [
   {
     id: 'overhead',
     label: 'Overhead pressing',
-    examples: 'shoulder, overhead and push presses, pike push-up',
-    patterns: [/shoulder press/, /overhead/, /push press/, /\bpike\b/, /\+ ?press/, /military press/, /arnold press/, /thruster/, /\bjerk\b/, /\bsnatch/, /handstand/],
+    examples: 'shoulder, overhead and push presses, clean and press, z-press, pike push-up, waiter walks',
+    patterns: [/shoulder press/, /overhead/, /push press/, /\bpike\b/, /\+ ?press/, /military press/, /arnold press/, /thruster/, /\bjerk\b/, /\bsnatch/, /handstand/, /clean (and|&|n) press/, /\bz-? ?press/, /waiter/],
   },
   {
     id: 'pulling',
@@ -24,15 +24,15 @@ export const HOLD_GROUPS = [
   {
     id: 'hernia',
     label: 'Hernia list',
-    examples: 'kettlebell swings, planks, sit-ups, crunches, heavy carries, breath-holding',
+    examples: 'kettlebell swings, planks, sit-ups, crunches, ab wheel rollouts, heavy carries, breath-holding',
     // An arm swing while marching is not a swing move; only the swing itself is held.
-    patterns: [/(?<!arm )\bswings?\b(?! (?:your |the |both )?arms)/, /\bplanks?\b/, /sit-?ups?\b/, /\bcrunch/, /\bcarr(y|ies)\b/, /farmer/, /suitcase/, /mountain climber/, /bear crawl/, /breath-?hold/, /hold(ing)? (your|the) breath/, /valsalva/, /\bv-?ups?\b/, /hanging leg raise/],
+    patterns: [/(?<!arm )\bswings?\b(?! (?:your |the |both )?arms)/, /\bplanks?\b/, /sit-?ups?\b/, /\bcrunch/, /\bcarr(y|ies)\b/, /farmer/, /suitcase/, /mountain climber/, /bear crawl/, /(?<!don['’]t |do not |never |without |no )breath-?hold/, /(?<!don['’]t |do not |never |without )\bhold(ing)? (your|the) breath/, /valsalva/, /\bv-?ups?\b/, /hanging (leg|knee) raise/, /ab[- ]?wheel/, /roll-?outs?\b/],
   },
   {
     id: 'dead-hang',
     label: 'Dead hang',
-    examples: 'hanging from a bar',
-    patterns: [/dead hang/, /\bhang(ing)? from/, /\bbar hang/],
+    examples: 'any hang from a bar: dead, active or scapular hangs, hanging knee or leg raises',
+    patterns: [/\bhangs?\b/, /\bhanging\b/],
   },
 ]
 

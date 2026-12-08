@@ -36,7 +36,7 @@ export function dayStatus(date, { exerciseLogs, bodyCheckIns, weeklyCheckIns, to
   const checkedIn =
     (bodyCheckIns || []).some((c) => c.date === date && (Object.keys(c.regions || {}).length > 0 || c.clotCheck)) ||
     (weeklyCheckIns || []).some((c) => c.date === date)
-  // A logged session with no minutes recorded still counts: the quick log does not ask for minutes.
+  // A logged session with no minutes recorded still counts: minutes are optional on workout logs.
   const loggedSession = exLog?.workoutType && exLog.workoutType !== 'Rest' && exLog.workoutMins == null
   if (minutesMoved(exLog) >= COUNTS_MIN_MINUTES || loggedSession || checkedIn) return 'counts'
   if (exLog?.workoutType === 'Rest') return 'rest'
@@ -59,6 +59,7 @@ export function buildWeek(todayKey, data) {
       km: kmWalked(exLog),
       togetherKm: (exLog?.moves || []).filter((m) => m.together).reduce((acc, m) => acc + (Number(m.km) || 0), 0),
       stamina: (exLog?.moves || []).some((m) => m.kind === 'kapa-haka'),
+      hasSession: hasLoggedSession(exLog),
       isToday: date === todayKey,
     }
   })
@@ -69,6 +70,27 @@ export function buildWeek(todayKey, data) {
   totals.km = Math.round(totals.km * 10) / 10
   totals.togetherKm = Math.round(totals.togetherKm * 10) / 10
   return { days, totals }
+}
+
+function hasLoggedSession(exLog) {
+  return !!(exLog?.workoutType && exLog.workoutType !== 'Rest')
+}
+
+/**
+ * Exercise logs with a day marked or unmarked as rest. A day with a logged session is never
+ * overwritten or cleared; the same array comes back unchanged.
+ */
+export function withRestDay(exerciseLogs, date, rest) {
+  const logs = exerciseLogs || []
+  const existing = logs.find((l) => l.date === date)
+  if (hasLoggedSession(existing)) return exerciseLogs
+  if (rest) {
+    if (existing) return logs.map((l) => (l.date === date ? { ...l, workoutType: 'Rest' } : l))
+    return [...logs, { date, workoutType: 'Rest' }].sort((a, b) => new Date(a.date) - new Date(b.date))
+  }
+  if (!existing || existing.workoutType !== 'Rest') return exerciseLogs
+  const { workoutType, ...withoutType } = existing
+  return logs.map((l) => (l.date === date ? withoutType : l))
 }
 
 /** True when yesterday and the day before were both empty (not rest, not counted). */

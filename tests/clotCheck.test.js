@@ -3,11 +3,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { BODY_REGIONS } from '../src/data/bodyRegions.js'
-import { needsClotCheck, clotCheckState, suggestionBlockedByClotCheck } from '../src/utils/clotCheck.js'
+import { CLOT_CHECK_REGIONS, needsClotCheck, clotCheckState, suggestionBlockedByClotCheck, keptClotAnswer } from '../src/utils/clotCheck.js'
 
 test('the regions the check watches all exist on the body map', () => {
   const ids = new Set(BODY_REGIONS.map((r) => r.id))
-  for (const id of ['calf_l', 'calf_back_r', 'knee_back_l', 'ankle_foot_r']) assert.ok(ids.has(id), id)
+  assert.ok(CLOT_CHECK_REGIONS.length > 0)
+  for (const id of CLOT_CHECK_REGIONS) assert.ok(ids.has(id), id)
 })
 
 test('iffy or painful calf, ankle or back of knee asks; sore or other areas do not', () => {
@@ -31,4 +32,19 @@ test('while the check is open, leg, stretch and AI suggestions wait; push does n
   assert.equal(suggestionBlockedByClotCheck('ask', 'Push', true), true)
   assert.equal(suggestionBlockedByClotCheck('urgent', 'Push', true), true)
   assert.equal(suggestionBlockedByClotCheck('clear', 'Legs', true), false)
+})
+
+// Review finding: a reported warning sign must stay urgent for the day, and a 'no' given for one
+// area must not cover an area flagged after it.
+test('a yes stays urgent whatever the areas say; only a reset clears it', () => {
+  assert.equal(clotCheckState({ regions: {}, clotCheck: 'yes' }), 'urgent')
+  assert.equal(clotCheckState({ regions: { calf_l: 'sore' }, clotCheck: 'yes' }), 'urgent')
+  assert.equal(keptClotAnswer({ regions: { calf_l: 'painful' }, clotCheck: 'yes' }, {}), 'yes')
+})
+
+test('a no asks again when a new clot area is flagged, and holds when the same areas change feeling', () => {
+  const answeredNo = { regions: { calf_l: 'painful' }, clotCheck: 'no' }
+  assert.equal(keptClotAnswer(answeredNo, { calf_l: 'painful', knee_back_r: 'iffy' }), undefined)
+  assert.equal(keptClotAnswer(answeredNo, { calf_l: 'iffy' }), 'no')
+  assert.equal(keptClotAnswer(answeredNo, { calf_l: 'painful', shoulder_l: 'painful' }), 'no')
 })

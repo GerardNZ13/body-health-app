@@ -15,18 +15,36 @@ const CLOT_CHECK_FEELINGS = ['iffy', 'painful']
 /** Sessions that load the legs or stretch them; walking it off counts as cardio. */
 export const LEG_OR_STRETCH_SESSIONS = ['Legs', 'Mobility', 'Cardio']
 
+function flaggedClotRegions(regions) {
+  if (!regions || typeof regions !== 'object') return []
+  return Object.entries(regions)
+    .filter(([id, feeling]) => CLOT_CHECK_REGIONS.includes(id) && CLOT_CHECK_FEELINGS.includes((feeling || '').toLowerCase()))
+    .map(([id]) => id)
+}
+
 export function needsClotCheck(regions) {
-  if (!regions || typeof regions !== 'object') return false
-  return Object.entries(regions).some(([id, feeling]) => CLOT_CHECK_REGIONS.includes(id) && CLOT_CHECK_FEELINGS.includes((feeling || '').toLowerCase()))
+  return flaggedClotRegions(regions).length > 0
+}
+
+/**
+ * The clot answer to keep when the day's areas change. A 'no' covered only the areas flagged when it
+ * was given, so a newly flagged area asks again. A 'yes' stays until the person says it was a mistake.
+ */
+export function keptClotAnswer(previous, regions) {
+  const answer = previous?.clotCheck
+  if (answer !== 'no') return answer
+  const before = flaggedClotRegions(previous.regions)
+  return flaggedClotRegions(regions).some((id) => !before.includes(id)) ? undefined : answer
 }
 
 /**
  * State of today's clot check from the day's body check-in entry ({ regions, clotCheck }).
- * 'none' = nothing flagged; 'ask' = flagged, not answered; 'urgent' = warning signs reported; 'clear' = answered no.
+ * 'none' = nothing flagged; 'ask' = flagged, not answered; 'urgent' = warning signs reported, whatever the areas now say;
+ * 'clear' = answered no.
  */
 export function clotCheckState(checkIn) {
+  if (checkIn?.clotCheck === 'yes') return 'urgent'
   if (!needsClotCheck(checkIn?.regions)) return 'none'
-  if (checkIn.clotCheck === 'yes') return 'urgent'
   if (checkIn.clotCheck === 'no') return 'clear'
   return 'ask'
 }

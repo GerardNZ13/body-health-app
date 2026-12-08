@@ -74,7 +74,7 @@ async function callProvider(provider, apiKey, { system, user, maxTokens, tempera
   throw new Error(`Unknown provider: ${provider}`)
 }
 
-function buildUserPrompt(weight = [], measurements = [], personalDetails = null, coachNotes = '') {
+export function buildUserPrompt(weight = [], measurements = [], personalDetails = null, coachNotes = '', heldGroupIds = []) {
   const recentWeight = weight.slice(-30).map((w) => `${w.date}: ${w.value} kg${w.phase ? ` [${w.phase}]` : ''}${w.note ? ` (${w.note})` : ''}`).join('\n')
   const recentMeas = measurements.slice(-50).map((m) => `${m.date} ${m.name}: ${m.value} ${m.unit}`).join('\n')
   let profileBlock = ''
@@ -87,7 +87,7 @@ function buildUserPrompt(weight = [], measurements = [], personalDetails = null,
     if (personalDetails.goalExerciseLevel) parts.push(`goal exercise level ${personalDetails.goalExerciseLevel}`)
     profileBlock = `\nUser profile: ${parts.join(', ')}.\n`
   }
-  return `Here is the user's current data. Using your coach persona and the rules you were given, respond with Bronze / Gold / Platinum+ options. Consider energy, leg load (steps/soreness), and progress toward their goals. Use ONLY this data; do not invent numbers.${profileBlock}${coachNotesBlock(coachNotes)}
+  return `Here is the user's current data. Using your coach persona and the rules you were given, respond with Bronze / Gold / Platinum+ options. Consider energy, leg load (steps/soreness), and progress toward their goals. Use ONLY this data; do not invent numbers.${profileBlock}${coachNotesBlock(coachNotes)}${heldMovesPromptBlock(heldGroupIds)}
 
 Weight history (Log 1 – most recent last):
 ${recentWeight || 'No weight data yet.'}
@@ -100,14 +100,14 @@ ${recentMeas || 'No measurement data yet.'}`
  * coachNotes is the user's "About me, for the coach" text. Pass it only when the user
  * pressed an AI button, never on automatic runs.
  */
-export async function fetchAiInsights(provider, apiKey, { weight = [], measurements = [], personalDetails = null, coachNotes = '' }) {
+export async function fetchAiInsights(provider, apiKey, { weight = [], measurements = [], personalDetails = null, coachNotes = '', heldGroupIds = [] }) {
   if (!apiKey) throw new Error('API key required.')
   const text = await callProvider(provider, apiKey, {
     system: COACH_SYSTEM_PROMPT,
-    user: buildUserPrompt(weight, measurements, personalDetails, coachNotes),
+    user: buildUserPrompt(weight, measurements, personalDetails, coachNotes, heldGroupIds),
     maxTokens: 700,
   })
-  return text || 'No response.'
+  return filterSuggestionText(text || 'No response.', heldGroupIds).text
 }
 
 /** Build user prompt for workout suggestion (Exercise page). Uses weight + workout type + recent tier history + work level + optional body check-in. */

@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { buildWeek, twoEmptyDaysBeforeToday, MOVE_KINDS, TWO_EMPTY_DAYS_LINE } from '../utils/somethingCounts'
+import { clotCheckState } from '../utils/clotCheck'
 import './SomethingCountsWeek.css'
 
 const STATUS_LABEL = { counts: 'Counts', rest: 'Rest', empty: '', ahead: '' }
@@ -10,7 +11,9 @@ const STATUS_LABEL = { counts: 'Counts', rest: 'Rest', empty: '', ahead: '' }
  */
 export default function SomethingCountsWeek({ todayKey, data, togetherWith, addMove, setRestDay, formatDay }) {
   const { days, totals } = buildWeek(todayKey, data)
-  const showNudge = twoEmptyDaysBeforeToday(todayKey, data)
+  const clotState = clotCheckState((data.bodyCheckIns || []).find((c) => c.date === todayKey))
+  // A movement nudge waits while today's clot check is unanswered or reported warning signs.
+  const showNudge = clotState !== 'ask' && clotState !== 'urgent' && twoEmptyDaysBeforeToday(todayKey, data)
   const [kind, setKind] = useState('walk')
   const [mins, setMins] = useState('')
   const [km, setKm] = useState('')
@@ -47,7 +50,7 @@ export default function SomethingCountsWeek({ todayKey, data, togetherWith, addM
       <p className="muted small">A day counts with 10 minutes of movement or a check-in. Tap a day that hasn&apos;t counted to mark it as rest.</p>
       <ol className="counts-week-row">
         {days.map((d) => {
-          const canToggleRest = d.status === 'rest' || d.status === 'empty' || d.status === 'ahead'
+          const canToggleRest = !d.hasSession && (d.status === 'rest' || d.status === 'empty' || d.status === 'ahead')
           return (
             <li key={d.date} className={`counts-day counts-day-${d.status} ${d.isToday ? 'is-today' : ''}`}>
               <button

@@ -5,6 +5,8 @@ import { getDateKeyOffset, addDaysToDateKey, formatLongMonth } from '../utils/da
 import { bmi, bmiCategory, rateInterpretation, weightAtBmi, BMI_BANDS } from '../utils/personalStats'
 import { fetchAiInsights } from '../services/ai'
 import { sundayReadings, sundayWeightTrend, sundayRateKgPerWeek } from '../utils/sundayTrend'
+import { getHeldGroupIds, filterSuggestionText } from '../data/heldMoves'
+import { clotCheckState, suggestionBlockedByClotCheck } from '../utils/clotCheck'
 import PageFooter from '../components/PageFooter'
 import './Weight.css'
 
@@ -470,10 +472,14 @@ export default function Weight() {
     aiInsights,
     setAiApiKey,
     setAiInsights,
+    moveClearances,
+    bodyCheckIns,
   } = useHealth()
 
   const dateUtils = useDateUtils()
   const today = dateUtils.getTodayKey()
+  const heldGroupIds = getHeldGroupIds(moveClearances)
+  const clotBlocksAi = suggestionBlockedByClotCheck(clotCheckState(bodyCheckIns?.find((c) => c.date === today)), null, true)
   const [weightLogDate, setWeightLogDate] = useState(today)
   const [weightVal, setWeightVal] = useState('')
   const [weightPhase, setWeightPhase] = useState('')
@@ -512,6 +518,7 @@ export default function Weight() {
 
   const runInsights = React.useCallback(async (dataOverride) => {
     const key = aiApiKey || (typeof localStorage !== 'undefined' ? localStorage.getItem('body-health-app-data-apikey') : null)
+    if (clotBlocksAi) return
     if (!key) {
       setAiError('Add and save an API key first (or set VITE_GEMINI_API_KEY in .env).')
       return
@@ -521,7 +528,7 @@ export default function Weight() {
     try {
       const base = { weight, measurements, personalDetails: personalDetails || null }
       const merged = dataOverride ? { ...base, ...dataOverride } : base
-      const payload = { ...merged, weight: sundayOnly([...(merged.weight || [])].sort((a, b) => new Date(a.date) - new Date(b.date))) }
+      const payload = { ...merged, heldGroupIds, weight: sundayOnly([...(merged.weight || [])].sort((a, b) => new Date(a.date) - new Date(b.date))) }
       const insights = await fetchAiInsights(aiProvider, key, payload)
       setAiInsights(insights)
     } catch (err) {
@@ -529,7 +536,7 @@ export default function Weight() {
     } finally {
       setAiLoading(false)
     }
-  }, [aiApiKey, aiProvider, weight, measurements, personalDetails, setAiInsights])
+  }, [aiApiKey, aiProvider, weight, measurements, personalDetails, setAiInsights, clotBlocksAi, heldGroupIds.join(',')])
 
   const handleAddWeight = (e) => {
     e.preventDefault()
@@ -1160,14 +1167,16 @@ export default function Weight() {
           type="button"
           className="btn"
           onClick={handleFetchInsights}
-          disabled={aiLoading || (!aiApiKey && !aiKeyInput)}
+          disabled={aiLoading || clotBlocksAi || (!aiApiKey && !aiKeyInput)}
         >
           {aiLoading ? 'Generating…' : 'Generate'}
         </button>
         {aiError && <p className="small snapshot-red">{aiError}</p>}
-        {aiInsights && (
+        {clotBlocksAi ? (
+          <p className="small">AI insights wait until today's leg check on the Exercise page is answered and clear.</p>
+        ) : aiInsights && (
           <div className="ai-insights-box">
-            {aiInsights}
+            {filterSuggestionText(aiInsights, heldGroupIds).text}
           </div>
         )}
       </section>

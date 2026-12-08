@@ -1,4 +1,6 @@
 import React, { createContext, useContext, useReducer, useEffect, useCallback } from 'react'
+import { keptClotAnswer } from '../utils/clotCheck.js'
+import { withRestDay } from '../utils/somethingCounts.js'
 
 const STORAGE_KEY = 'body-health-app-data'
 const STORAGE_KEY_CURRENT = STORAGE_KEY + '-current'
@@ -90,8 +92,6 @@ const defaultState = {
     startingWeightKg: null,
     goalWeightKg: null,
     goalExerciseLevel: 'Gold', // Bronze | Gold | Platinum — activity level you want to be at
-    /** No longer read: the loss-rate setting is gone. Kept so saved profiles and exports round-trip unchanged. */
-    desiredLossRateTier: 'Gold',
     /** IANA timezone e.g. Pacific/Auckland; used for "today" and all date display. */
     timeZone: 'Pacific/Auckland',
     /** "About me, for the coach": free text kept on this device and in exports; sent to AI only on a button press. */
@@ -413,7 +413,8 @@ function reducer(state, action) {
       const { date, regions } = action.payload
       const existing = (state.bodyCheckIns || []).find((e) => e.date === date)
       const rest = (state.bodyCheckIns || []).filter((e) => e.date !== date)
-      const keep = existing?.clotCheck ? { clotCheck: existing.clotCheck } : {}
+      const kept = keptClotAnswer(existing, regions)
+      const keep = kept ? { clotCheck: kept } : {}
       const next = Object.keys(regions).length > 0 || keep.clotCheck ? [...rest, { date, regions, ...keep }] : rest
       return { ...state, bodyCheckIns: next }
     }
@@ -480,19 +481,8 @@ function reducer(state, action) {
     }
     case 'SET_REST_DAY': {
       const { date, rest } = action.payload
-      const existing = state.exerciseLogs.find((l) => l.date === date)
-      if (rest) {
-        if (existing) {
-          return { ...state, exerciseLogs: state.exerciseLogs.map((l) => (l.date === date ? { ...l, workoutType: 'Rest' } : l)) }
-        }
-        return {
-          ...state,
-          exerciseLogs: [...state.exerciseLogs, { date, workoutType: 'Rest' }].sort((a, b) => new Date(a.date) - new Date(b.date)),
-        }
-      }
-      if (!existing || existing.workoutType !== 'Rest') return state
-      const { workoutType, ...withoutType } = existing
-      return { ...state, exerciseLogs: state.exerciseLogs.map((l) => (l.date === date ? withoutType : l)) }
+      const exerciseLogs = withRestDay(state.exerciseLogs, date, rest)
+      return exerciseLogs === state.exerciseLogs ? state : { ...state, exerciseLogs }
     }
     case 'SET_WEEKLY_CHECK_IN': {
       const entry = action.payload

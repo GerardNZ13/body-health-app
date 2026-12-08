@@ -3,7 +3,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { mondayWeekKeys, addDaysToDateKey, getDateKeyOffset } from '../src/utils/date.js'
-import { buildWeek, dayStatus, twoEmptyDaysBeforeToday } from '../src/utils/somethingCounts.js'
+import { buildWeek, dayStatus, twoEmptyDaysBeforeToday, withRestDay } from '../src/utils/somethingCounts.js'
 import { sundayReadings, sundayWeightTrend, sundayRateKgPerWeek, bodyFatDirection } from '../src/utils/sundayTrend.js'
 
 // 2026-12-09 is a Wednesday; its week runs Monday 7 to Sunday 13 December.
@@ -87,4 +87,15 @@ test('body fat shows a direction only', () => {
   ]
   assert.equal(bodyFatDirection(checkIns), 'down')
   assert.equal(bodyFatDirection(checkIns.slice(0, 1)), null)
+})
+
+// Review finding: marking a day as rest must never overwrite or delete a logged session.
+test('a day with a logged session cannot be marked or unmarked as rest', () => {
+  const logs = [{ date: '2026-12-08', workoutType: 'Push', workoutMins: 5, tier: 'Bronze' }]
+  assert.equal(buildWeek(WEDNESDAY, { ...data, exerciseLogs: logs }).days[1].hasSession, true)
+  assert.equal(withRestDay(logs, '2026-12-08', true), logs)
+  assert.equal(withRestDay(logs, '2026-12-08', false), logs)
+  assert.deepEqual(withRestDay(logs, '2026-12-09', true)[1], { date: '2026-12-09', workoutType: 'Rest' })
+  const rested = [{ date: '2026-12-08', workoutType: 'Rest', steps: 900 }]
+  assert.deepEqual(withRestDay(rested, '2026-12-08', false), [{ date: '2026-12-08', steps: 900 }])
 })
