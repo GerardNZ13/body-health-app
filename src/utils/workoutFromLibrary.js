@@ -243,6 +243,6 @@ export function formatWorkoutForDisplay(workout) {
   fmt('Bronze (building base / recovery / low energy)', workout.bronze)
   fmt('Gold (intermediate / standard)', workout.gold)
   fmt('Platinum (advanced / high energy)', workout.platinum)
-  lines.push('End with a mobility move and leg health protocol if needed.')
+  lines.push('End with a gentle mobility cool-down.')
   return lines.join('\n').trim()
 }
