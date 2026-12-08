@@ -554,7 +554,8 @@ export default function Weight() {
     setAiKeyInput('')
   }
 
-  const handleFetchInsights = () => runInsights()
+  // Only a button press sends the user's "About me, for the coach" notes; automatic runs after a new entry do not.
+  const handleFetchInsights = () => runInsights({ coachNotes: personalDetails?.coachNotes || '' })
 
   const referenceWeight = weightCampaignRows[0]?.value
 

@@ -24,6 +24,10 @@ Open the URL shown (e.g. http://localhost:5173).
 
 On **Weight & body**, you can use **Google Gemini** or **OpenAI**. Insights are generated automatically after you add a new weight or measurement (when an API key is set). You can also click **Generate insights** anytime.
 
+**About me, for the coach:** on **Personal**, write anything the coach should know (history, limits, goals). It stays on your device and in your exports, and is sent to the AI only when you press an AI button (**Generate** on Weight & body, **Get AI suggestion** on Exercise), never on the automatic runs. Keep personal details out of the code: `src/config/coachContext.js` holds only general rules.
+
+**Backups:** exports leave out your AI key. Save the key again on a new device.
+
 **Default Gemini key:** To avoid entering the key in the app each time, set it as a default:
 
 1. Copy `.env.example` to `.env`.

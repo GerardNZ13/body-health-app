@@ -4,6 +4,17 @@ import './Changelog.css'
 
 const ENTRIES = [
   {
+    version: '1.3.0',
+    date: '2026-12',
+    items: [
+      'Personal: new "About me, for the coach" box. Your notes stay on this device and in your exports, and go to the AI only when you press Generate or Get AI suggestion.',
+      'AI: the coach rules now hold only general guidance and safety rules; nothing personal is in the app code.',
+      'AI: Gemini insights use a current model (the previous one was shut down by Google), and errors say which model failed.',
+      'Backup: exports no longer include your AI key. Importing keeps the key already saved on this device.',
+      'Maintenance: security updates and React Router 7.',
+    ],
+  },
+  {
     version: '1.2.0',
     date: '2026-03',
     items: [

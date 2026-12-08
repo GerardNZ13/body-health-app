@@ -64,6 +64,18 @@ export default function Personal() {
   const [workoutMinsDaily, setWorkoutMinsDaily] = useState((exerciseGoals?.workoutMinsDaily ?? 30).toString())
   const [movementHoursDaily, setMovementHoursDaily] = useState((exerciseGoals?.movementHoursDaily ?? 8).toString())
   const [importMessage, setImportMessage] = useState({ type: null, text: '' })
+  const [coachNotes, setCoachNotes] = useState(personalDetails?.coachNotes ?? '')
+  const [coachNotesSaved, setCoachNotesSaved] = useState(false)
+
+  useEffect(() => {
+    setCoachNotes(personalDetails?.coachNotes ?? '')
+  }, [personalDetails?.coachNotes])
+
+  const handleSaveCoachNotes = (e) => {
+    e.preventDefault()
+    setPersonalDetails({ coachNotes: coachNotes.trim() })
+    setCoachNotesSaved(true)
+  }
 
   useEffect(() => {
     setAge(personalDetails?.age?.toString() ?? '')
@@ -229,7 +241,7 @@ export default function Personal() {
           <span className="personal-dropdown-icon" aria-hidden>{backupOpen ? '▼' : '▶'}</span>
         </button>
         <div id="backup-dropdown-panel" className={`personal-dropdown-panel ${backupOpen ? 'is-open' : ''}`}>
-          <p className="muted small">Export all data for this profile (weight, measurements, nutrition, exercise, settings, optional API key). Use the file on another PC or browser: open this app there, create or pick any profile, then Import. <strong>Exports contain sensitive data—store and share only in a safe place.</strong></p>
+          <p className="muted small">Export all data for this profile (weight, measurements, nutrition, exercise, settings, your notes for the coach). Your AI key is never included; add it again on the new device. Use the file on another PC or browser: open this app there, create or pick any profile, then Import. <strong>Exports contain sensitive data—store and share only in a safe place.</strong></p>
         <div className="backup-actions">
           <button
             type="button"
@@ -369,6 +381,34 @@ export default function Personal() {
           </div>
           <div className="form-actions">
             <button type="submit" className="btn">Save details</button>
+          </div>
+        </form>
+      </section>
+
+      <section className="card coach-notes-card">
+        <h3>About me, for the coach</h3>
+        <p className="card-desc muted small">
+          Anything the AI coach should know: health history, limits, goals. Saved only on this device and in your exports.
+          It is sent to the AI only when you press an AI button (Generate on Weight &amp; Body, Get AI suggestion on Exercise).
+        </p>
+        <form onSubmit={handleSaveCoachNotes} className="personal-form">
+          <div className="input-group">
+            <label htmlFor="coach-notes">Notes for the coach</label>
+            <textarea
+              id="coach-notes"
+              className="coach-notes-input"
+              rows={8}
+              value={coachNotes}
+              onChange={(e) => {
+                setCoachNotes(e.target.value)
+                setCoachNotesSaved(false)
+              }}
+              placeholder="e.g. Age, conditions to work around, moves to avoid, what you're aiming for"
+            />
+          </div>
+          <div className="form-actions">
+            <button type="submit" className="btn">Save notes</button>
+            {coachNotesSaved && <span className="small snapshot-green coach-notes-saved">Saved on this device.</span>}
           </div>
         </form>
       </section>

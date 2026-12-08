@@ -90,6 +90,8 @@ const defaultState = {
     desiredLossRateTier: 'Gold',
     /** IANA timezone e.g. Pacific/Auckland; used for "today" and all date display. */
     timeZone: 'Pacific/Auckland',
+    /** "About me, for the coach": free text kept on this device and in exports; sent to AI only on a button press. */
+    coachNotes: '',
   },
 }
 
@@ -115,6 +117,11 @@ function buildPersistPayload(state) {
     aiApiKey: state.aiApiKey,
     aiProvider: state.aiProvider,
   }
+}
+
+function omitAiKey(payload) {
+  const { aiApiKey: _omitted, ...rest } = payload
+  return rest
 }
 
 /** Migrate parsed blob to full state shape (no profileCode in blob). */
@@ -518,7 +525,8 @@ export function HealthProvider({ children }) {
       version: EXPORT_VERSION,
       profileCode: state.profileCode,
       exportedAt: new Date().toISOString(),
-      data: buildPersistPayload(state),
+      // The AI key stays on this device: export files get shared and backed up in places a key should not go.
+      data: omitAiKey(buildPersistPayload(state)),
     }
   }, [state])
 
@@ -543,6 +551,8 @@ export function HealthProvider({ children }) {
     }
     try {
       const migrated = migrateParsedState(data)
+      // Exports no longer carry the AI key, so keep the one already on this device unless the file has one.
+      if (!migrated.aiApiKey && state.aiApiKey) migrated.aiApiKey = state.aiApiKey
       dispatch({
         type: 'REHYDRATE',
         payload: { ...migrated, profileCode: code.trim().toUpperCase() },
@@ -551,7 +561,7 @@ export function HealthProvider({ children }) {
     } catch (e) {
       return { ok: false, error: e?.message || 'Failed to import data.' }
     }
-  }, [])
+  }, [state.aiApiKey])
   const setAiInsights = useCallback((insights) => {
     dispatch({ type: 'SET_AI_INSIGHTS', payload: insights })
   }, [])
