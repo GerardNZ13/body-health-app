@@ -34,7 +34,7 @@ test('while the check is open, leg, stretch and AI suggestions wait; push does n
   assert.equal(suggestionBlockedByClotCheck('clear', 'Legs', true), false)
 })
 
-// Review finding: a reported warning sign must stay urgent for the day, and a 'no' given for one
+// A reported warning sign must stay urgent for the day, and a 'no' given for one
 // area must not cover an area flagged after it.
 test('a yes stays urgent whatever the areas say; only a reset clears it', () => {
   assert.equal(clotCheckState({ regions: {}, clotCheck: 'yes' }), 'urgent')
@@ -42,9 +42,12 @@ test('a yes stays urgent whatever the areas say; only a reset clears it', () => 
   assert.equal(keptClotAnswer({ regions: { calf_l: 'painful' }, clotCheck: 'yes' }, {}), 'yes')
 })
 
-test('a no asks again when a new clot area is flagged, and holds when the same areas change feeling', () => {
+test('a no asks again when a clot area is newly flagged or goes from iffy to painful, and holds otherwise', () => {
   const answeredNo = { regions: { calf_l: 'painful' }, clotCheck: 'no' }
   assert.equal(keptClotAnswer(answeredNo, { calf_l: 'painful', knee_back_r: 'iffy' }), undefined)
   assert.equal(keptClotAnswer(answeredNo, { calf_l: 'iffy' }), 'no')
+  const answeredNoIffy = { regions: { calf_l: 'iffy' }, clotCheck: 'no' }
+  assert.equal(keptClotAnswer(answeredNoIffy, { calf_l: 'painful' }), undefined)
+  assert.equal(keptClotAnswer(answeredNoIffy, { calf_l: 'iffy', calf_r: 'sore' }), 'no')
   assert.equal(keptClotAnswer(answeredNo, { calf_l: 'painful', shoulder_l: 'painful' }), 'no')
 })

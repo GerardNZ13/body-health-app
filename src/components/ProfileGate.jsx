@@ -1,9 +1,13 @@
 import React, { useState, useCallback } from 'react'
 import { useHealth, generateProfileCode } from '../store/HealthContext'
+import { useDateUtils } from '../hooks/useDateUtils'
+import { HOLDS_DONT_APPLY } from '../data/heldMoves'
 import './ProfileGate.css'
 
 export default function ProfileGate() {
-  const { createProfile, loadProfile, importProfileData } = useHealth()
+  const { createProfile, loadProfile, importProfileData, setMoveClearance } = useHealth()
+  const { getTodayKey } = useDateUtils()
+  const [holdsNotMine, setHoldsNotMine] = useState(false)
   const [codeInput, setCodeInput] = useState('')
   const [error, setError] = useState('')
   const [newCode, setNewCode] = useState(null)
@@ -16,8 +20,10 @@ export default function ProfileGate() {
   }, [])
 
   const handleContinueWithNewCode = useCallback(() => {
-    if (newCode) createProfile(newCode)
-  }, [newCode, createProfile])
+    if (!newCode) return
+    createProfile(newCode)
+    if (holdsNotMine) setMoveClearance(HOLDS_DONT_APPLY, { on: getTodayKey() })
+  }, [newCode, createProfile, holdsNotMine, setMoveClearance, getTodayKey])
 
   const handleLoad = useCallback(
     (e) => {
@@ -64,6 +70,13 @@ export default function ProfileGate() {
               </button>
             </div>
             <p className="muted small">Copy it somewhere safe, then continue. You’ll need this code to load your data on another phone or browser.</p>
+            <label className="profile-gate-holds">
+              <input type="checkbox" checked={holdsNotMine} onChange={(e) => setHoldsNotMine(e.target.checked)} />
+              <span>
+                No GP or physio has held any moves back for me
+                <span className="muted small"> — show every move. Leave this off and overhead pressing, pulling, the hernia list and the dead hang stay held until cleared; you can change it later on Personal.</span>
+              </span>
+            </label>
             <button type="button" className="btn btn-primary" onClick={handleContinueWithNewCode}>
               Continue to app
             </button>

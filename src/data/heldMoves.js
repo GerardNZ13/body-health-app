@@ -2,11 +2,16 @@
  * Move groups held back until a GP or physio clears them.
  *
  * A group is held unless its clearance record names who cleared it and when: a bare switch flip
- * never releases a group. Every profile starts with every group held.
+ * never releases a group. Every profile starts with every group held, until the person says on
+ * Personal that these holds don't apply to them (a profile on someone else's phone).
  *
  * Matching runs on an exercise's name and description, lower-cased, so the same check covers the
  * built-in library, any AI-made library and lines of an AI reply.
  */
+
+// A breathing reminder ("avoid holding your breath", "try not to hold your breath") is advice, not a
+// held move: a negating word earlier on the same line exempts a breath-hold or Valsalva mention.
+const NOT_NEGATED = String.raw`(?<!\b(?:avoid\w*|not|no|never|don['’]t|without)\b.*)`
 
 export const HOLD_GROUPS = [
   {
@@ -26,7 +31,7 @@ export const HOLD_GROUPS = [
     label: 'Hernia list',
     examples: 'kettlebell swings, planks, sit-ups, crunches, ab wheel rollouts, heavy carries, breath-holding',
     // An arm swing while marching is not a swing move; only the swing itself is held.
-    patterns: [/(?<!arm )\bswings?\b(?! (?:your |the |both )?arms)/, /\bplanks?\b/, /sit-?ups?\b/, /\bcrunch/, /\bcarr(y|ies)\b/, /farmer/, /suitcase/, /mountain climber/, /bear crawl/, /(?<!don['’]t |do not |never |without |no )breath-?hold/, /(?<!don['’]t |do not |never |without )\bhold(ing)? (your|the) breath/, /valsalva/, /\bv-?ups?\b/, /hanging (leg|knee) raise/, /ab[- ]?wheel/, /roll-?outs?\b/],
+    patterns: [/(?<!arm )\bswings?\b(?! (?:your |the |both )?arms)/, /\bplanks?\b/, /sit-?ups?\b/, /\bcrunch/, /\bcarr(y|ies)\b/, /farmer/, /suitcase/, /mountain climber/, /bear crawl/, new RegExp(NOT_NEGATED + 'breath-?hold'), new RegExp(NOT_NEGATED + '\\bhold(ing)? (your|the) breath'), new RegExp(NOT_NEGATED + 'valsalva'), /\bv-?ups?\b/, /hanging (leg|knee) raise/, /ab[- ]?wheel/, /roll-?outs?\b/],
   },
   {
     id: 'dead-hang',
@@ -43,9 +48,21 @@ export function isCleared(record) {
   return !!(record && typeof record.by === 'string' && record.by.trim() && typeof record.on === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(record.on))
 }
 
+/**
+ * Key in the saved clearances for "these holds don't apply to me": { on: 'YYYY-MM-DD' }, the day it
+ * was chosen. Kept beside the per-group records so saved profiles and exports carry it unchanged.
+ */
+export const HOLDS_DONT_APPLY = 'holdsDontApply'
+
+export function holdsDontApply(clearances) {
+  const record = clearances?.[HOLDS_DONT_APPLY]
+  return !!(record && typeof record.on === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(record.on))
+}
+
 /** Ids of the groups still held, from the saved clearances ({ [groupId]: { by, on } }). */
 export function getHeldGroupIds(clearances) {
   const c = clearances && typeof clearances === 'object' ? clearances : {}
+  if (holdsDontApply(c)) return []
   return HOLD_GROUP_IDS.filter((id) => !isCleared(c[id]))
 }
 

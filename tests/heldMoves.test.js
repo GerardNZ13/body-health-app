@@ -116,10 +116,18 @@ test('lines of an AI reply that name a held move are left out', () => {
     '2. Kettlebell swings, 3 x 15',
     '3. Plank hold, 3 x 30 s',
     '4. Glute bridge, 3 x 12',
+    'Avoid holding your breath; breathe out as you lift.',
+    'Try not to hold your breath.',
+    'Breathe out; avoid breath-holding and the Valsalva manoeuvre.',
+    'Brace and hold your breath at the top.',
     'Cool-down: calf stretch.',
   ].join('\n')
   const { text, removed } = filterSuggestionText(reply, NOTHING_CLEARED)
-  assert.equal(removed, 2)
+  assert.equal(removed, 3)
+  assert.match(text, /Avoid holding your breath/)
+  assert.match(text, /Try not to hold your breath/)
+  assert.match(text, /avoid breath-holding and the Valsalva/)
+  assert.doesNotMatch(text, /Brace and hold your breath/)
   assert.match(text, /march in place, swing your arms/)
   assert.match(text, /Goblet squat/)
   assert.match(text, /Glute bridge/)
@@ -135,8 +143,19 @@ test('every move in the AI-made library outside the held list stays, a breathing
   assert.ok(kept.includes('Chair squat'))
 })
 
-// Review finding: the Weight page's AI insights ask for Bronze to Platinum options too.
+// The Weight page's AI insights ask for Bronze to Platinum options too.
 test('the AI insights prompt names the held groups while they are held', () => {
   assert.match(buildUserPrompt([], [], null, '', NOTHING_CLEARED), /Never suggest these/)
   assert.doesNotMatch(buildUserPrompt([], [], null, '', []), /Never suggest these/)
+})
+
+// The captain's choice: a profile can say these holds don't apply to it; every other profile stays held.
+test('a profile whose holds do not apply gets the full Pull library; one without the choice stays held', () => {
+  const notMine = getHeldGroupIds({ holdsDontApply: { on: '2026-12-08' } })
+  assert.deepEqual(notMine, [])
+  const pull = (held) => new Set(dayKeys(30).flatMap((d) => GOALS.flatMap((g) => namesIn(getWorkoutFromLibrary('Pull', 120, [], null, [], g, d, 'none', null, held)))))
+  const full = pull(notMine)
+  assert.ok(BASELINE_HELD.pull.some((n) => full.has(n)))
+  assert.ok(![...pull(NOTHING_CLEARED)].some((n) => BASELINE_HELD.pull.includes(n)))
+  assert.deepEqual(getHeldGroupIds({ holdsDontApply: { on: '' } }), NOTHING_CLEARED)
 })

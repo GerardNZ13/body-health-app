@@ -6,6 +6,8 @@ import { mondayWeekKeys, addDaysToDateKey } from './date.js'
  */
 
 export const COUNTS_MIN_MINUTES = 10
+/** Logged or synced steps that count a day on their own: about 10 minutes of walking. */
+export const COUNTS_MIN_STEPS = 1000
 
 export const MOVE_KINDS = [
   { id: 'walk', label: 'Walk' },
@@ -38,7 +40,8 @@ export function dayStatus(date, { exerciseLogs, bodyCheckIns, weeklyCheckIns, to
     (weeklyCheckIns || []).some((c) => c.date === date)
   // A logged session with no minutes recorded still counts: minutes are optional on workout logs.
   const loggedSession = exLog?.workoutType && exLog.workoutType !== 'Rest' && exLog.workoutMins == null
-  if (minutesMoved(exLog) >= COUNTS_MIN_MINUTES || loggedSession || checkedIn) return 'counts'
+  const walkedEnough = (Number(exLog?.steps) || 0) >= COUNTS_MIN_STEPS
+  if (minutesMoved(exLog) >= COUNTS_MIN_MINUTES || walkedEnough || loggedSession || checkedIn) return 'counts'
   if (exLog?.workoutType === 'Rest') return 'rest'
   if (date > todayKey) return 'ahead'
   return 'empty'

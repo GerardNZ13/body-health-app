@@ -81,7 +81,10 @@ const defaultState = {
   customExerciseLibrary: null,
   /** Body check-ins: one per day. Each entry: { date: 'YYYY-MM-DD', regions: { [regionId]: 'none'|'sore'|'iffy'|'painful'|'weak' }, clotCheck?: 'yes'|'no' } */
   bodyCheckIns: [],
-  /** GP or physio clearances per held move group: { [groupId]: { by, on } }. A group without both stays held. */
+  /**
+   * GP or physio clearances per held move group: { [groupId]: { by, on } }. A group without both stays held.
+   * holdsDontApply: { on } means the person said the holds are not theirs, and nothing is held.
+   */
   moveClearances: {},
   /** Sunday check-ins: { date, did, weightKg?, bodyFatPct?, legs, back, gut, energy, win } */
   weeklyCheckIns: [],
@@ -427,7 +430,7 @@ function reducer(state, action) {
     case 'SET_MOVE_CLEARANCE': {
       const { groupId, record } = action.payload
       const next = { ...(state.moveClearances || {}) }
-      if (record) next[groupId] = { by: record.by, on: record.on }
+      if (record) next[groupId] = record.by == null ? { on: record.on } : { by: record.by, on: record.on }
       else delete next[groupId]
       return { ...state, moveClearances: next }
     }

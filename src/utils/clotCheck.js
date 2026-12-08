@@ -10,31 +10,38 @@ export const CLOT_CHECK_REGIONS = [
   'knee_back_l', 'knee_back_r',
 ]
 
+/** In order of concern: a move from iffy to painful is a new warning, so it asks again. */
 const CLOT_CHECK_FEELINGS = ['iffy', 'painful']
 
 /** Sessions that load the legs or stretch them; walking it off counts as cardio. */
 export const LEG_OR_STRETCH_SESSIONS = ['Legs', 'Mobility', 'Cardio']
 
+/** { regionId: concern } for clot-check areas marked iffy (1) or painful (2). */
 function flaggedClotRegions(regions) {
-  if (!regions || typeof regions !== 'object') return []
-  return Object.entries(regions)
-    .filter(([id, feeling]) => CLOT_CHECK_REGIONS.includes(id) && CLOT_CHECK_FEELINGS.includes((feeling || '').toLowerCase()))
-    .map(([id]) => id)
+  if (!regions || typeof regions !== 'object') return {}
+  const out = {}
+  for (const [id, feeling] of Object.entries(regions)) {
+    const concern = CLOT_CHECK_FEELINGS.indexOf((feeling || '').toLowerCase()) + 1
+    if (CLOT_CHECK_REGIONS.includes(id) && concern > 0) out[id] = concern
+  }
+  return out
 }
 
 export function needsClotCheck(regions) {
-  return flaggedClotRegions(regions).length > 0
+  return Object.keys(flaggedClotRegions(regions)).length > 0
 }
 
 /**
- * The clot answer to keep when the day's areas change. A 'no' covered only the areas flagged when it
- * was given, so a newly flagged area asks again. A 'yes' stays until the person says it was a mistake.
+ * The clot answer to keep when the day's areas change. A 'no' covered only the areas and feelings
+ * marked when it was given, so a newly flagged area, or one gone from iffy to painful, asks again.
+ * A 'yes' stays until the person says it was a mistake.
  */
 export function keptClotAnswer(previous, regions) {
   const answer = previous?.clotCheck
   if (answer !== 'no') return answer
   const before = flaggedClotRegions(previous.regions)
-  return flaggedClotRegions(regions).some((id) => !before.includes(id)) ? undefined : answer
+  const worse = Object.entries(flaggedClotRegions(regions)).some(([id, concern]) => concern > (before[id] || 0))
+  return worse ? undefined : answer
 }
 
 /**

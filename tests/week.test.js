@@ -89,7 +89,7 @@ test('body fat shows a direction only', () => {
   assert.equal(bodyFatDirection(checkIns.slice(0, 1)), null)
 })
 
-// Review finding: marking a day as rest must never overwrite or delete a logged session.
+// Marking a day as rest must never overwrite or delete a logged session.
 test('a day with a logged session cannot be marked or unmarked as rest', () => {
   const logs = [{ date: '2026-12-08', workoutType: 'Push', workoutMins: 5, tier: 'Bronze' }]
   assert.equal(buildWeek(WEDNESDAY, { ...data, exerciseLogs: logs }).days[1].hasSession, true)
@@ -98,4 +98,11 @@ test('a day with a logged session cannot be marked or unmarked as rest', () => {
   assert.deepEqual(withRestDay(logs, '2026-12-09', true)[1], { date: '2026-12-09', workoutType: 'Rest' })
   const rested = [{ date: '2026-12-08', workoutType: 'Rest', steps: 900 }]
   assert.deepEqual(withRestDay(rested, '2026-12-08', false), [{ date: '2026-12-08', steps: 900 }])
+})
+
+// The captain's choice: 1,000 logged steps (about 10 minutes of walking) count a day; 999 do not.
+test('1,000 logged steps count the day, 999 do not', () => {
+  const at = (steps) => dayStatus('2026-12-08', { exerciseLogs: [{ date: '2026-12-08', steps }], bodyCheckIns: [], weeklyCheckIns: [], todayKey: WEDNESDAY })
+  assert.equal(at(1000), 'counts')
+  assert.equal(at(999), 'empty')
 })

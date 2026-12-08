@@ -1,10 +1,11 @@
 import React, { useState } from 'react'
-import { HOLD_GROUPS, isCleared } from '../data/heldMoves'
+import { HOLD_GROUPS, HOLDS_DONT_APPLY, isCleared, holdsDontApply } from '../data/heldMoves'
 import './HeldMovesCard.css'
 
 /**
  * "Moves held back" on Personal: one "Cleared by GP or physio" switch per group.
  * Turning a switch on opens who-and-when fields; the group is released only once both are saved.
+ * A profile whose person has no held moves (someone else on their own phone) can say so once.
  */
 export default function HeldMovesCard({ moveClearances, setMoveClearance, todayKey, formatDate }) {
   const [editing, setEditing] = useState(null)
@@ -38,12 +39,38 @@ export default function HeldMovesCard({ moveClearances, setMoveClearance, todayK
     setEditing(null)
   }
 
+  const notMine = holdsDontApply(moveClearances)
+  const notMineOn = moveClearances?.[HOLDS_DONT_APPLY]?.on
+
   return (
     <section className="card held-moves-card">
       <h3>Moves held back</h3>
       <p className="card-desc muted small">
         These stay out of every suggestion, the AI&apos;s included, until a GP or physio clears them. Turn a switch on only after they have.
       </p>
+      <label className="held-moves-not-mine">
+        <input
+          type="checkbox"
+          checked={notMine}
+          onChange={(e) => {
+            if (e.target.checked) {
+              if (window.confirm('Show every move on this profile? Choose this only if no GP or physio has held these moves back for you.')) {
+                setEditing(null)
+                setMoveClearance(HOLDS_DONT_APPLY, { on: todayKey })
+              }
+            } else {
+              setMoveClearance(HOLDS_DONT_APPLY, null)
+            }
+          }}
+        />
+        <span>
+          These holds don&apos;t apply to me
+          {notMine && notMineOn && <span className="muted small"> · since {formatDate(notMineOn)}</span>}
+        </span>
+      </label>
+      {notMine ? (
+        <p className="small snapshot-green">Nothing is held on this profile. Untick to hold these moves again.</p>
+      ) : (
       <ul className="held-moves-list">
         {HOLD_GROUPS.map((g) => {
           const record = moveClearances?.[g.id]
@@ -95,6 +122,7 @@ export default function HeldMovesCard({ moveClearances, setMoveClearance, todayK
           )
         })}
       </ul>
+      )}
     </section>
   )
 }

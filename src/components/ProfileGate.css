@@ -94,3 +94,12 @@
   font-size: 1.25rem;
   letter-spacing: 0.08em;
 }
+
+.profile-gate-holds {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+  text-align: left;
+  cursor: pointer;
+}

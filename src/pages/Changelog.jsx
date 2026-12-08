@@ -7,9 +7,9 @@ const ENTRIES = [
     version: '1.4.0',
     date: '2026-12',
     items: [
-      'Dashboard: "This week" row, Monday to Sunday. A day counts with 10 minutes of movement or a check-in; tap a day to mark it as rest. No streaks. Log a walk, stretch or kapa haka practice in a few taps, with an optional "together" tick.',
+      'Dashboard: "This week" row, Monday to Sunday. A day counts with 10 minutes of movement, 1,000 steps or a check-in; tap a day to mark it as rest. No streaks. Log a walk, stretch or kapa haka practice in a few taps, with an optional "together" tick.',
       'Dashboard: a Sunday check-in asks what you did, weight, body fat (optional), legs, back, gut, energy and one win. Weight trends, the chart and insights now read Sunday weigh-ins only, as a 4-Sunday average.',
-      'Moves held back: overhead pressing, pulling work, the hernia list and the dead hang stay out of every suggestion, the AI\'s included, until Personal records who cleared them and when.',
+      'Moves held back: overhead pressing, pulling work, the hernia list and the dead hang stay out of every suggestion, the AI\'s included, until Personal records who cleared them and when. A profile for someone without these holds can switch them off with "These holds don\'t apply to me".',
       'Exercise: an iffy or painful ankle, calf or back of knee brings up a short clot check before any leg, stretch or AI suggestion.',
       'Nutrition: calories are optional. The snapshot judges protein, veg or fibre, and water, and counts calories only when you add a target from your GP or dietitian.',
       'Nutrition: tap bloating and reflux each day and tag foods; the gut week shows gut days beside caffeine and fizzy days.',

@@ -36,7 +36,7 @@ export default function Readme() {
           <li><strong>log2MeasurementDelta</strong> — Body measurements by area and date (cm). Exposed as <code>measurements</code>.</li>
           <li><strong>exerciseGoals</strong> — stepsDaily, pplRotation, equipment[], autoSyncSteps, stepsLastSyncedAt.</li>
           <li><strong>exerciseLogs</strong> — Date, steps, workoutType (Rest marks a rest day), tier, optional exercisesDone[], and moves[] from the Dashboard (kind, mins, km, together).</li>
-          <li><strong>moveClearances</strong> — Per held move group, who cleared it and when. A group without both stays held.</li>
+          <li><strong>moveClearances</strong> — Per held move group, who cleared it and when. A group without both stays held. <code>holdsDontApply</code> (the day it was chosen) means nothing is held on this profile.</li>
           <li><strong>weeklyCheckIns</strong> — Sunday check-ins: what you did, weight, body fat, legs, back, gut, energy, one win.</li>
           <li><strong>bodyCheckIns</strong> — Daily body areas and feelings, plus the clot check answer when one was asked.</li>
           <li><strong>customExerciseLibrary</strong> — AI-generated exercise library (Push/Pull/Legs/Mobility/Cardio × Bronze/Gold/Platinum). Null = use baseline from <code>src/data/exercises.js</code>.</li>

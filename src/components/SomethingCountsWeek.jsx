@@ -6,7 +6,7 @@ import './SomethingCountsWeek.css'
 const STATUS_LABEL = { counts: 'Counts', rest: 'Rest', empty: '', ahead: '' }
 
 /**
- * Monday-to-Sunday row. A day counts with 10 minutes of movement or a check-in; rest days show as
+ * Monday-to-Sunday row. A day counts with 10 minutes of movement, 1,000 steps or a check-in; rest days show as
  * rest; empty days stay plain. No streak number anywhere.
  */
 export default function SomethingCountsWeek({ todayKey, data, togetherWith, addMove, setRestDay, formatDay }) {
@@ -47,7 +47,7 @@ export default function SomethingCountsWeek({ todayKey, data, togetherWith, addM
   return (
     <section className="card counts-week" aria-label="This week">
       <h3>This week</h3>
-      <p className="muted small">A day counts with 10 minutes of movement or a check-in. Tap a day that hasn&apos;t counted to mark it as rest.</p>
+      <p className="muted small">A day counts with 10 minutes of movement, 1,000 steps or a check-in. Tap a day that hasn&apos;t counted to mark it as rest.</p>
       <ol className="counts-week-row">
         {days.map((d) => {
           const canToggleRest = !d.hasSession && (d.status === 'rest' || d.status === 'empty' || d.status === 'ahead')
