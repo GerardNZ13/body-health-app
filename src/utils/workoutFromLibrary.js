@@ -5,6 +5,28 @@
  */
 import { EXERCISES_BASELINE, getLibraryKey } from '../data/exercises.js'
 import { getSoreCanonicalRegions, sortExercisesByBodyCheckIn } from './bodyAdaptation.js'
+import { isExerciseHeld } from '../data/heldMoves.js'
+
+export const SESSION_TYPES = ['Push', 'Pull', 'Legs', 'Mobility', 'Cardio']
+
+/** Circuit rules shown with every suggestion. */
+export const CIRCUIT_RULES = 'Breathe out on the effort. Stop each set with two reps left in the tank.'
+
+/**
+ * Next session in the Push / Pull / Legs / Mobility / Cardio rotation.
+ * While pulling work is held, the rotation skips Pull (curls stay pickable by hand).
+ */
+export function nextSessionType(lastType, heldGroupIds = []) {
+  const order = heldGroupIds.includes('pulling') ? SESSION_TYPES.filter((t) => t !== 'Pull') : SESSION_TYPES
+  if (!lastType) return order[0]
+  const idx = SESSION_TYPES.indexOf(lastType)
+  if (idx === -1) return order[0]
+  for (let step = 1; step <= SESSION_TYPES.length; step++) {
+    const candidate = SESSION_TYPES[(idx + step) % SESSION_TYPES.length]
+    if (order.includes(candidate)) return candidate
+  }
+  return order[0]
+}
 
 /**
  * Map exercise equipment string to tags we can match against user equipment.
@@ -116,9 +138,10 @@ const TIER_CAPS = {
  * @param {string|null} dateKey - Optional YYYY-MM-DD for seeded shuffle so suggestions vary by day but not every click
  * @param {'none'|'light'|'minimal'} workLevelScale - From work level: none = full range, light = reduced, minimal = rest-day range
  * @param {Record<string, string>|null} bodyCheckIn - Today's "How's the body" regions: { knee_l: 'painful', ... }. Used to prefer/avoid exercises.
+ * @param {string[]} heldGroupIds - Move groups held until a GP or physio clears them (see data/heldMoves.js); their moves never appear.
  * @returns {{ bronze, gold, platinum, note?, sessionType }}
  */
-export function getWorkoutFromLibrary(sessionType, currentWeightKg, recentLogs = [], customLibrary = null, userEquipment = [], goalExerciseLevel = null, dateKey = null, workLevelScale = 'none', bodyCheckIn = null) {
+export function getWorkoutFromLibrary(sessionType, currentWeightKg, recentLogs = [], customLibrary = null, userEquipment = [], goalExerciseLevel = null, dateKey = null, workLevelScale = 'none', bodyCheckIn = null, heldGroupIds = []) {
   const library = customLibrary || EXERCISES_BASELINE
   const key = getLibraryKey(sessionType)
   const category = library[key]
@@ -141,9 +164,10 @@ export function getWorkoutFromLibrary(sessionType, currentWeightKg, recentLogs =
 
   // Filter by equipment, then shuffle, then sort by body check-in (prefer kinder options when something's sore), then slice.
   const seed = dateKey ? `${dateKey}-${sessionType}` : null
-  let bronze = filterByEquipment([...(category.bronze || [])], userEquipment)
-  let gold = filterByEquipment([...(category.gold || [])], userEquipment)
-  let platinum = filterByEquipment([...(category.platinum || [])], userEquipment)
+  const notHeld = (list) => (list || []).filter((e) => !isExerciseHeld(e, heldGroupIds))
+  let bronze = filterByEquipment(notHeld(category.bronze), userEquipment)
+  let gold = filterByEquipment(notHeld(category.gold), userEquipment)
+  let platinum = filterByEquipment(notHeld(category.platinum), userEquipment)
   if (seed) {
     bronze = shuffleWithSeed(bronze, seed + '-bronze')
     gold = shuffleWithSeed(gold, seed + '-gold')
@@ -199,6 +223,11 @@ export function getWorkoutFromLibrary(sessionType, currentWeightKg, recentLogs =
     note = 'Choose the tier that matches your ability and how you feel today—not your weight.'
   }
 
+  const heldCount = ['bronze', 'gold', 'platinum'].reduce((n, t) => n + (category[t] || []).filter((e) => isExerciseHeld(e, heldGroupIds)).length, 0)
+  if (heldCount > 0) {
+    note = `${heldCount} move${heldCount === 1 ? ' is' : 's are'} held back until a GP or physio clears them (Personal page). ` + note
+  }
+
   if (soreCanonical.length > 0) {
     note = 'Suggestions prioritise options that are easier on the areas you noted. ' + note
   }
@@ -243,6 +272,7 @@ export function formatWorkoutForDisplay(workout) {
   fmt('Bronze (building base / recovery / low energy)', workout.bronze)
   fmt('Gold (intermediate / standard)', workout.gold)
   fmt('Platinum (advanced / high energy)', workout.platinum)
+  lines.push(CIRCUIT_RULES)
   lines.push('End with a gentle mobility cool-down.')
   return lines.join('\n').trim()
 }

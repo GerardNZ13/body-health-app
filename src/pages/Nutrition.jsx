@@ -1,8 +1,9 @@
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react'
 import { useHealth } from '../store/HealthContext'
 import { useDateUtils } from '../hooks/useDateUtils'
-import { nutritionSnapshot } from '../utils/nutritionSnapshot'
-import { getRecommendedNutrition } from '../utils/recommendedNutrition'
+import { daySnapshot, weekSnapshot, foodGuideFrom, dayFoodChecks } from '../utils/nutritionSnapshot'
+import { withSuggestedTags, FOOD_TAGS } from '../utils/gutWeek'
+import { GutTap, GutWeek } from '../components/GutTap'
 import { searchFood, getProductByBarcode } from '../services/nutritionApi'
 import { getDidYouMeanSuggestion, applyDidYouMean } from '../utils/didYouMean'
 import { getGentleNudges } from '../utils/gentleNudges'
@@ -163,10 +164,11 @@ export default function Nutrition() {
     nutritionTargets,
     nutritionFavourites,
     nutritionMealCombos = [],
-    weight,
     personalDetails,
-    addNutritionEntry,
+    addNutritionEntry: addNutritionEntryRaw,
     setDayHydration,
+    setDayGut,
+    setEntryTags,
     addNutritionFavourite,
     removeNutritionFavourite,
     addMealCombo,
@@ -175,14 +177,9 @@ export default function Nutrition() {
 
   const dateUtils = useDateUtils()
   const todayKey = dateUtils.getTodayKey()
-  const sortedWeight = Array.isArray(weight) ? [...weight].sort((a, b) => new Date(a.date) - new Date(b.date)) : []
-  const currentWeight = sortedWeight.length > 0 ? sortedWeight[sortedWeight.length - 1].value : null
   const recentDayKeys = dateUtils.getWeekKeys(14)
-  const targetsFromDetails = getRecommendedNutrition(personalDetails ?? {}, currentWeight, {
-    nutritionLogs: nutritionLogs ?? [],
-    dayKeys: recentDayKeys,
-  })
-  const targets = targetsFromDetails ?? nutritionTargets
+  const guide = foodGuideFrom(nutritionTargets, personalDetails)
+  const addNutritionEntry = (date, entry) => addNutritionEntryRaw(date, withSuggestedTags(entry))
 
   const [searchQuery, setSearchQuery] = useState('')
   const [searchResults, setSearchResults] = useState([])
@@ -258,8 +255,9 @@ export default function Nutrition() {
     ? weeklyTotals.reduce((a, d) => a + d.calories, 0) / weeklyTotals.length
     : 0
 
-  const dailySnap = nutritionSnapshot(todayEntries, targets, false)
-  const weeklySnap = nutritionSnapshot(weeklyAvgCal, targets, true)
+  const dailySnap = daySnapshot(todayLog, guide)
+  const weeklySnap = weekSnapshot(nutritionLogs, weekKeys, guide)
+  const todayChecks = dayFoodChecks(todayLog, guide.proteinTarget)
 
   const isFavourite = (food) =>
     nutritionFavourites.some(
@@ -539,18 +537,26 @@ export default function Nutrition() {
           <div className="snapshot-item">
             <span className="label">Today</span>
             <span className={`snapshot-badge snapshot-${dailySnap}`}>{dailySnap}</span>
-            <span className="muted small">
-              {dailyTotals.calories} kcal · P {roundMacro(dailyTotals.protein)}g
+            <span className="small">
+              Protein {roundMacro(dailyTotals.protein)}g of {guide.proteinTarget}g
+              {guide.calorieTarget
+                ? <> · {dailyTotals.calories} of {guide.calorieTarget.kcal} kcal</>
+                : <> · veg or fibre {todayChecks.vegOrFibre ? 'yes' : 'not yet'} · water {todayChecks.water ? 'yes' : 'not yet'}</>}
             </span>
           </div>
           <div className="snapshot-item">
             <span className="label">Weekly average</span>
             <span className={`snapshot-badge snapshot-${weeklySnap}`}>{weeklySnap}</span>
             <span className="muted small">
-              ~{Math.round(weeklyAvgCal)} kcal/day
+              {guide.calorieTarget ? <>~{Math.round(weeklyAvgCal)} kcal/day</> : 'Protein, veg or fibre, and water across the days you noted'}
             </span>
           </div>
         </div>
+        <p className="muted small">
+          {guide.calorieTarget
+            ? `Judged on calories and protein against the ${guide.calorieTarget.kcal} kcal target from ${guide.calorieTarget.by}.`
+            : 'Judged on protein, veg or fibre, and water. No calorie budget unless your GP or dietitian sets one (Personal page).'}
+        </p>
       </section>
 
       {/* Hydration: check (light→dark scale) + refills */}
@@ -610,14 +616,21 @@ export default function Nutrition() {
         )}
       </section>
 
+      <section className="card gut-section">
+        <h3>Gut today</h3>
+        <p className="muted small">Optional. Tap how today was; tap again to clear.</p>
+        <GutTap dayLog={todayLog} onChange={(gut) => setDayGut(todayKey, gut)} />
+        <GutWeek nutritionLogs={nutritionLogs} dayKeys={[...weekKeys].reverse()} formatDate={dateUtils.formatDate} />
+      </section>
+
       {/* Today's log */}
       <section className="card">
         <h3>Today&apos;s log ({dateUtils.formatDate(todayKey)})</h3>
         <div className="totals-bar">
-          <span>Cal <strong>{dailyTotals.calories}</strong> / {targets.calories}</span>
-          <span>P <strong>{roundMacro(dailyTotals.protein)}</strong> / {roundMacro(targets.protein)}g</span>
-          <span>C <strong>{roundMacro(dailyTotals.carbs)}</strong> / {roundMacro(targets.carbs)}g</span>
-          <span>F <strong>{roundMacro(dailyTotals.fat)}</strong> / {roundMacro(targets.fat)}g</span>
+          <span>Protein <strong>{roundMacro(dailyTotals.protein)}</strong> / {guide.proteinTarget}g</span>
+          <span className="muted small">
+            {dailyTotals.calories}{guide.calorieTarget ? ` / ${guide.calorieTarget.kcal}` : ''} kcal · C {roundMacro(dailyTotals.carbs)}g · F {roundMacro(dailyTotals.fat)}g
+          </span>
         </div>
         {gentleNudges.length > 0 && (
           <div className="gentle-nudges" role="note">
@@ -639,7 +652,23 @@ export default function Nutrition() {
                   {GUESSTIMATE_BALANCE_OPTIONS.find((o) => o.value === e.balance)?.label ?? e.balance}
                 </span>
               )}
-              {' — '}{e.calories} kcal, P {roundMacro(e.protein)}g
+              {' — '}<strong>P {roundMacro(e.protein)}g</strong> <span className="muted small">{e.calories} kcal</span>
+              <span className="food-tags" role="group" aria-label={`Tags for ${e.name}`}>
+                {FOOD_TAGS.map((t) => {
+                  const on = (e.tags || []).includes(t.id)
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      className={`food-tag-chip ${on ? 'on' : ''}`}
+                      aria-pressed={on}
+                      onClick={() => setEntryTags(todayKey, i, on ? (e.tags || []).filter((x) => x !== t.id) : [...(e.tags || []), t.id])}
+                    >
+                      {t.label}
+                    </button>
+                  )
+                })}
+              </span>
             </li>
           ))}
           {todayEntries.length === 0 && <li className="muted">No entries yet.</li>}
@@ -1116,15 +1145,11 @@ export default function Nutrition() {
         {weekLogExpanded && (
           <div className="week-rows">
             {weeklyTotals.map((d) => {
-              const snap = nutritionSnapshot(
-                d.calories ? [{ calories: d.calories, protein: d.protein }] : [],
-                targets,
-                false
-              )
+              const snap = daySnapshot(nutritionLogs.find((l) => l.date === d.date), guide)
               return (
                 <div key={d.date} className="week-row">
                   <span>{dateUtils.formatDate(d.date)}</span>
-                  <span>{d.calories} kcal</span>
+                  <span>P {roundMacro(d.protein)}g <span className="muted small">{d.calories} kcal</span></span>
                   <span className={`snapshot-badge snapshot-${snap}`}>{snap}</span>
                 </div>
               )

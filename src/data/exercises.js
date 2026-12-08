@@ -83,7 +83,7 @@ export const EXERCISES_BASELINE = {
   cardio: {
     bronze: [
       { name: 'March in place', description: 'Low impact, 2–5 min. Get heart rate up gently.', equipment: 'None', sets: 3, reps: '2-3 min', core: true },
-      { name: 'Step touches', description: 'Side to side step, optional arm swing.', equipment: 'None', sets: 3, reps: '2-3 min', core: true },
+      { name: 'Step touches', description: 'Side to side step, optional arm reach.', equipment: 'None', sets: 3, reps: '2-3 min', core: true },
       { name: 'Seated knee lifts', description: 'Sit, lift knees alternately. Low impact.', equipment: 'Chair', sets: 3, reps: '2 min', core: true },
       { name: 'Slow step-up (low height)', description: 'Step up and down on low step or stair. Steady pace.', equipment: 'Step or stair', sets: 3, reps: '2-3 min', core: true },
     ],
@@ -99,8 +99,8 @@ export const EXERCISES_BASELINE = {
       { name: 'Step-up + press (compound)', description: 'Step up and press KB overhead each rep.', equipment: '6 kg KB, step', sets: 3, reps: '8-10 each', core: true },
       { name: 'Moving lunges + swing', description: 'Lunge walk, then 5 swings, repeat.', equipment: '6 kg KB', sets: 3, reps: '5 swings + 4 lunges', core: true },
       { name: 'EMOM swings', description: 'On the minute: 10–15 swings, rest remainder.', equipment: '6 kg KB', sets: 3, reps: '10-15 per min', core: true },
-      { name: 'Intervals: 20 s work / 10 s rest', description: 'Any combo of swings, step-ups, high knees.', equipment: 'Optional KB', sets: 3, reps: '20s on', core: false },
-      { name: 'Continuous movement block (5–10 min)', description: 'Swings, step-ups, march – minimal rest.', equipment: '6 kg KB, step', sets: 1, reps: '5-10 min', core: false },
+      { name: 'Intervals: 20 s work / 10 s rest', description: 'Any combo of step-ups, high knees and marching.', equipment: 'None', sets: 3, reps: '20s on', core: false },
+      { name: 'Continuous movement block (5–10 min)', description: 'Step-ups, march, step touches – minimal rest.', equipment: 'Step', sets: 1, reps: '5-10 min', core: false },
     ],
   },
   mobility: {

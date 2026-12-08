@@ -2,9 +2,15 @@ import React from 'react'
 import { Link } from 'react-router-dom'
 import { useHealth } from '../store/HealthContext'
 import { useDateUtils } from '../hooks/useDateUtils'
-import { nutritionSnapshot } from '../utils/nutritionSnapshot'
-import { getRecommendedNutrition, getActualExerciseLevel, getDietPattern, DIET_PATTERN_LABELS } from '../utils/recommendedNutrition'
-import { averageRateKgPerWeek } from '../utils/personalStats'
+import { daySnapshot, weekSnapshot, foodGuideFrom } from '../utils/nutritionSnapshot'
+import { getActualExerciseLevel, getDietPattern, DIET_PATTERN_LABELS } from '../utils/recommendedNutrition'
+import { sundayWeightTrend, sundayRateKgPerWeek, bodyFatDirection, BODY_FAT_CAVEAT } from '../utils/sundayTrend'
+import { getHeldGroupIds } from '../data/heldMoves'
+import { nextSessionType } from '../utils/workoutFromLibrary'
+import { mondayWeekKeys } from '../utils/date'
+import SomethingCountsWeek from '../components/SomethingCountsWeek'
+import SundayCheckIn from '../components/SundayCheckIn'
+import { GutTap, GutWeek } from '../components/GutTap'
 import { getHolisticInsight } from '../utils/holisticInsight'
 import { getGentleNudges } from '../utils/gentleNudges'
 import { getHydrationInsight } from '../utils/hydrationInsight'
@@ -19,6 +25,14 @@ export default function Dashboard() {
     exerciseLogs,
     nutritionLogs,
     nutritionTargets,
+    bodyCheckIns,
+    weeklyCheckIns,
+    moveClearances,
+    addMove,
+    setRestDay,
+    setWeeklyCheckIn,
+    upsertWeight,
+    setDayGut,
   } = useHealth()
 
   const dateUtils = useDateUtils()
@@ -32,11 +46,10 @@ export default function Dashboard() {
   const sortedWeight = Array.isArray(weight) ? [...weight].sort((a, b) => new Date(a.date) - new Date(b.date)) : []
   const currentWeight = sortedWeight.length > 0 ? sortedWeight[sortedWeight.length - 1].value : null
   const latestWeight = sortedWeight.length > 0 ? sortedWeight[sortedWeight.length - 1] : null
-  const recommended = getRecommendedNutrition(personalDetails ?? {}, currentWeight, {
-    nutritionLogs: nutritionLogs ?? [],
-    dayKeys: recentDayKeys,
-  })
-  const targets = recommended ?? nutritionTargets
+  const guide = foodGuideFrom(nutritionTargets, personalDetails)
+  const sundayTrend = sundayWeightTrend(sortedWeight)
+  const latestSunday = sundayTrend.length > 0 ? sundayTrend[sundayTrend.length - 1] : null
+  const fatDirection = bodyFatDirection(weeklyCheckIns)
 
   const weekNutrition = weekKeys.map((date) => {
     const dayLog = nutritionLogs.find((l) => l.date === date)
@@ -53,28 +66,25 @@ export default function Dashboard() {
       : { calories: 0, protein: 0, carbs: 0, fat: 0 }
     return { date, ...totals }
   })
-  const dailySnapshot = nutritionSnapshot(
-    nutritionLogs.find((l) => l.date === todayKey)?.entries || [],
-    targets
-  )
-  const weeklyAvgCalories = weekNutrition.reduce((acc, d) => acc + (d.calories || 0), 0) / 7
-  const weeklySnapshot = nutritionSnapshot(weeklyAvgCalories, targets, true)
+  const dailySnapshot = daySnapshot(nutritionLogs.find((l) => l.date === todayKey), guide)
+  const weeklySnapshot = weekSnapshot(nutritionLogs, weekKeys, guide)
 
-  const weightRate = averageRateKgPerWeek(sortedWeight)
+  const weightRate = sundayRateKgPerWeek(sortedWeight)
   const actualExerciseLevel = getActualExerciseLevel(exerciseLogs ?? [], 15)
   const goalExerciseLevel = personalDetails?.goalExerciseLevel ?? 'Gold'
   const dietPattern = getDietPattern(nutritionLogs ?? [], recentDayKeys)
   const goalKg = personalDetails?.goalWeightKg
-  const kgToGo = currentWeight != null && goalKg != null ? goalKg - currentWeight : null
+  const trendWeight = latestSunday?.avg ?? null
+  const kgToGo = trendWeight != null && goalKg != null ? goalKg - trendWeight : null
 
-  const nextPpl = (() => {
-    const ppl = exerciseGoals.pplRotation || []
-    const last = ppl[ppl.length - 1]
-    if (!last) return 'Push'
-    const order = ['Push', 'Pull', 'Legs', 'Mobility', 'Cardio']
-    const idx = order.indexOf(last.type)
-    return order[(idx + 1) % order.length]
-  })()
+  const ppl = exerciseGoals.pplRotation || []
+  const nextPpl = nextSessionType(ppl[ppl.length - 1]?.type ?? null, getHeldGroupIds(moveClearances))
+  const weekData = { exerciseLogs, bodyCheckIns, weeklyCheckIns }
+  const formatDay = (key) => new Date(key + 'T12:00:00Z').toLocaleDateString('en-GB', { timeZone: 'UTC', weekday: 'short', day: 'numeric' })
+  const saveWeeklyCheckIn = (entry) => {
+    setWeeklyCheckIn(entry)
+    if (entry.weightKg != null) upsertWeight(entry.date, entry.weightKg)
+  }
   const workoutLogsOnly = exerciseLogs.filter((l) => l.workoutType && l.workoutType !== 'Rest')
   const lastWorkoutEntry = workoutLogsOnly.slice(-1)[0]
   const lastWorkoutType = lastWorkoutEntry?.workoutType ?? null
@@ -82,10 +92,10 @@ export default function Dashboard() {
 
   const todayEntries = nutritionLogs?.find((l) => l.date === todayKey)?.entries ?? []
   const gentleNudges = getGentleNudges(todayEntries)
-  const hasAnyNutritionData = todayEntries.length > 0 || weekNutrition.some((d) => (d.calories || 0) > 0)
+  const hasAnyNutritionData = todayEntries.length > 0 || weekNutrition.some((d) => (d.calories || 0) > 0 || (d.protein || 0) > 0)
   const hydrationInsight = getHydrationInsight(nutritionLogs ?? [], weekKeys, todayKey)
   const holistic = getHolisticInsight({
-    currentWeight: currentWeight ?? null,
+    currentWeight: trendWeight,
     weightRateKgPerWeek: weightRate ?? null,
     goalWeightKg: goalKg ?? null,
     dailySnapshot,
@@ -103,16 +113,33 @@ export default function Dashboard() {
     <div className="dashboard">
       <h1 className="page-title">Your health at a glance</h1>
 
+      <SomethingCountsWeek
+        todayKey={todayKey}
+        data={weekData}
+        togetherWith={personalDetails?.togetherWith?.trim() || ''}
+        addMove={addMove}
+        setRestDay={setRestDay}
+        formatDay={formatDay}
+      />
+
+      <SundayCheckIn todayKey={todayKey} weeklyCheckIns={weeklyCheckIns} onSave={saveWeeklyCheckIn} formatDate={dateUtils.formatDate} />
+
+      <section className="card gut-section">
+        <h3>Gut today</h3>
+        <GutTap dayLog={nutritionLogs.find((l) => l.date === todayKey)} onChange={(gut) => setDayGut(todayKey, gut)} />
+        <GutWeek nutritionLogs={nutritionLogs} dayKeys={mondayWeekKeys(todayKey).filter((k) => k <= todayKey)} formatDate={formatDay} />
+      </section>
+
       {(currentWeight != null || (nutritionLogs?.length > 0) || (exerciseLogs?.filter((l) => l.workoutType).length > 0)) && (
         <section className="card holistic-summary">
           <h3>Where you&apos;re at</h3>
           <p className="holistic-intro muted small">Weight, nutrition and exercise all inform each other. Here&apos;s how yours line up.</p>
           <dl className="holistic-grid">
-            {currentWeight != null && (
+            {trendWeight != null && (
               <>
                 <dt>Weight</dt>
                 <dd>
-                  <strong>{currentWeight} kg</strong>
+                  <strong>{trendWeight} kg</strong> <span className="muted small">4-Sunday average</span>
                   {weightRate != null && (
                     <span className="muted"> · {weightRate < 0 ? `${weightRate.toFixed(2)} kg/week` : weightRate > 0 ? `+${weightRate.toFixed(2)} kg/week` : 'stable'}</span>
                   )}
@@ -126,7 +153,7 @@ export default function Dashboard() {
             <dd>
               Today <span className={`snapshot-badge snapshot-${dailySnapshot}`}>{dailySnapshot}</span>
               {' · '}Weekly avg <span className={`snapshot-badge snapshot-${weeklySnapshot}`}>{weeklySnapshot}</span>
-              {recommended && <span className="muted"> · Target ~{recommended.calories} kcal, P {recommended.protein}g</span>}
+              <span className="muted"> · Protein aim {guide.proteinTarget}g{guide.calorieTarget ? `, ${guide.calorieTarget.kcal} kcal from ${guide.calorieTarget.by}` : ''}</span>
             </dd>
             <dt>Exercise</dt>
             <dd>
@@ -139,7 +166,7 @@ export default function Dashboard() {
             {dietPattern && dietPattern.type !== 'balanced' && (
               <>
                 <dt>Eating pattern</dt>
-                <dd className="muted">{DIET_PATTERN_LABELS[dietPattern.type] ?? dietPattern.type} — macros suggested to match</dd>
+                <dd className="muted">{DIET_PATTERN_LABELS[dietPattern.type] ?? dietPattern.type}</dd>
               </>
             )}
           </dl>
@@ -169,19 +196,26 @@ export default function Dashboard() {
       <div className="dashboard-grid">
         <section className="card dashboard-card">
           <h3>Weight &amp; body</h3>
-          {latestWeight ? (
+          {latestSunday ? (
             <p className="big-value">
-              <strong>{latestWeight.value}</strong> <span className="unit">kg</span>
-              <span className="muted"> — {dateUtils.formatShortDate(latestWeight.date)}</span>
+              <strong>{latestSunday.avg}</strong> <span className="unit">kg</span>
+              <span className="muted small"> 4-Sunday average, last Sunday reading {dateUtils.formatShortDate(latestSunday.date)}</span>
             </p>
+          ) : latestWeight ? (
+            <p className="muted">Weight logged. The trend uses Sunday weigh-ins (or the Saturday or Monday beside one).</p>
           ) : (
             <p className="muted">No weight logged yet.</p>
+          )}
+          {fatDirection && (
+            <p className="muted small">
+              Body fat: {fatDirection === 'down' ? 'heading down' : fatDirection === 'up' ? 'heading up' : 'steady'}. {BODY_FAT_CAVEAT}
+            </p>
           )}
           {personalDetails?.goalWeightKg != null && (
             <p className="muted small">
               Goal: <strong>{personalDetails.goalWeightKg} kg</strong>
-              {latestWeight && latestWeight.value > personalDetails.goalWeightKg && (
-                <> · {((latestWeight.value - personalDetails.goalWeightKg)).toFixed(1)} kg to go</>
+              {trendWeight != null && trendWeight > personalDetails.goalWeightKg && (
+                <> · {(trendWeight - personalDetails.goalWeightKg).toFixed(1)} kg to go</>
               )}
             </p>
           )}

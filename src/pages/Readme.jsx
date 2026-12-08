@@ -35,9 +35,12 @@ export default function Readme() {
           <li><strong>log1WeightCampaign</strong> — Weight & Mass Campaign (date, phase, value, note). Exposed as <code>weight</code>.</li>
           <li><strong>log2MeasurementDelta</strong> — Body measurements by area and date (cm). Exposed as <code>measurements</code>.</li>
           <li><strong>exerciseGoals</strong> — stepsDaily, pplRotation, equipment[], autoSyncSteps, stepsLastSyncedAt.</li>
-          <li><strong>exerciseLogs</strong> — Date, steps, workoutType, tier, optional exercisesDone[].</li>
+          <li><strong>exerciseLogs</strong> — Date, steps, workoutType (Rest marks a rest day), tier, optional exercisesDone[], and moves[] from the Dashboard (kind, mins, km, together).</li>
+          <li><strong>moveClearances</strong> — Per held move group, who cleared it and when. A group without both stays held.</li>
+          <li><strong>weeklyCheckIns</strong> — Sunday check-ins: what you did, weight, body fat, legs, back, gut, energy, one win.</li>
+          <li><strong>bodyCheckIns</strong> — Daily body areas and feelings, plus the clot check answer when one was asked.</li>
           <li><strong>customExerciseLibrary</strong> — AI-generated exercise library (Push/Pull/Legs/Mobility/Cardio × Bronze/Gold/Platinum). Null = use baseline from <code>src/data/exercises.js</code>.</li>
-          <li><strong>nutritionLogs</strong>, <strong>nutritionTargets</strong> — Daily entries and calorie/macro targets.</li>
+          <li><strong>nutritionLogs</strong>, <strong>nutritionTargets</strong> — Daily entries (with optional tags), hydration and gut taps, and the protein to aim for. A calorie target lives in personalDetails.calorieTarget only when a GP or dietitian set one.</li>
           <li><strong>aiApiKey</strong>, <strong>aiProvider</strong>, <strong>aiInsights</strong>, <strong>exerciseSuggestion</strong>, <strong>lastWorkoutResult</strong>. Exports leave out <code>aiApiKey</code>; importing keeps the key already on the device.</li>
         </ul>
       </section>
@@ -45,16 +48,18 @@ export default function Readme() {
       <section className="card readme-section">
         <h2>Weight &amp; Body</h2>
         <ul>
-          <li><strong>Insights</strong> — Local only. Uses age, height, current weight, BMI, trends (7/14/28/90-day from your last log date), and measurements to produce a short “broad” summary (e.g. progress and encouragement). No API.</li>
-          <li><strong>AI-enabled insights</strong> — Sends weight + measurement history to Gemini (or OpenAI). Uses the general coach rules in <code>src/config/coachContext.js</code> for tiered (Bronze/Gold/Platinum) advice. Runs after new weight/measurement or when you click Generate; only Generate also sends your “About me, for the coach” notes.</li>
-          <li>Trends are computed from logs whose dates fall in each window ending on your <em>most recent log date</em> (not calendar today).</li>
+          <li><strong>Insights</strong> — Local only. Uses age, height, the 4-Sunday average weight, BMI, Sunday trends and measurements to produce a short “broad” summary (e.g. progress and encouragement). No API.</li>
+          <li><strong>AI-enabled insights</strong> — Sends Sunday weigh-ins + measurement history to Gemini (or OpenAI). Uses the general coach rules in <code>src/config/coachContext.js</code> for tiered (Bronze/Gold/Platinum) advice. Runs after new weight/measurement or when you click Generate; only Generate also sends your “About me, for the coach” notes.</li>
+          <li>Trends use one reading per Sunday (Saturday, then Monday, stands in for a missed Sunday), averaged over four Sundays. Midweek weigh-ins stay in the log but out of trends and insights.</li>
         </ul>
       </section>
 
       <section className="card readme-section">
         <h2>Exercise</h2>
         <ul>
-          <li><strong>Schedule</strong> — Push, Pull, Legs, Mobility, Cardio. Next suggested = rotate after last logged type.</li>
+          <li><strong>Schedule</strong> — Push, Pull, Legs, Mobility, Cardio. Next suggested = rotate after last logged type; Pull is skipped while pulling work is held (curls stay pickable).</li>
+          <li><strong>Moves held back</strong> — <code>src/data/heldMoves.js</code> keeps held groups out of the built-in library, any AI-made library, the AI prompt and AI replies until Personal records who cleared them and when.</li>
+          <li><strong>Clot check</strong> — <code>src/utils/clotCheck.js</code>: an iffy or painful ankle, calf or back of knee asks about warning signs before leg, stretch or AI suggestions.</li>
           <li><strong>Equipment</strong> — Checkboxes filter which exercises appear in “Get workout”. Matching is by tags (kettlebell, band, bar, etc.).</li>
           <li><strong>Get workout</strong> — From <code>workoutFromLibrary.js</code>: uses current weight, recent tier history (including tier inferred from exercisesDone), and equipment. Returns Bronze/Gold/Platinum exercise lists.</li>
           <li><strong>Quick log</strong> — After “Get workout”, you can tick exercises and sets per tier. Effective tier (highest ticked) is stored so “push = gold, legs = platinum” etc. inform future suggestions.</li>
@@ -70,12 +75,12 @@ export default function Readme() {
 
       <section className="card readme-section">
         <h2>Nutrition</h2>
-        <p>Open Food Facts API for search/barcode. Daily and weekly snapshots: red / orange / green vs targets. Data stored in <code>nutritionLogs</code> by date.</p>
+        <p>Open Food Facts API for search/barcode. Daily and weekly snapshots: red / orange / green on protein, veg or fibre, and water; on calories and protein only when a GP or dietitian target is set. Data stored in <code>nutritionLogs</code> by date.</p>
       </section>
 
       <section className="card readme-section">
         <h2>Running the app</h2>
-        <p><code>npm run dev</code> — Vite dev server (e.g. <code>http://localhost:5173</code>). <code>npm run build</code> for production build; <code>npm run preview</code> to preview the build.</p>
+        <p><code>npm run dev</code> — Vite dev server (e.g. <code>http://localhost:5173</code>). <code>npm run build</code> for production build; <code>npm run preview</code> to preview the build; <code>npm test</code> runs the checks in <code>tests/</code>.</p>
       </section>
       <PageFooter />
     </div>

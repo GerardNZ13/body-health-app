@@ -1,0 +1,77 @@
+import { mondayWeekKeys, addDaysToDateKey } from './date.js'
+
+/**
+ * The "something counts" week: Monday to Sunday, each day counts, rests, or stays plain.
+ * There is no streak and no red: an empty day is only empty.
+ */
+
+export const COUNTS_MIN_MINUTES = 10
+
+export const MOVE_KINDS = [
+  { id: 'walk', label: 'Walk' },
+  { id: 'stretch', label: 'Stretch' },
+  { id: 'kapa-haka', label: 'Kapa haka practice', note: 'stamina day' },
+  { id: 'other', label: 'Other' },
+]
+
+export const TWO_EMPTY_DAYS_LINE = '10 minutes counts. Start at the easiest level, no catching up.'
+
+/** Minutes moved on one exercise-log day: quick moves plus any workout minutes. */
+export function minutesMoved(exLog) {
+  const moves = (exLog?.moves || []).reduce((acc, m) => acc + (Number(m.mins) || 0), 0)
+  return moves + (Number(exLog?.workoutMins) || 0)
+}
+
+export function kmWalked(exLog) {
+  return (exLog?.moves || []).reduce((acc, m) => acc + (Number(m.km) || 0), 0)
+}
+
+/**
+ * @param {string} date
+ * @param {{ exerciseLogs, bodyCheckIns, weeklyCheckIns, todayKey }} data
+ * @returns {'counts' | 'rest' | 'empty' | 'ahead'}
+ */
+export function dayStatus(date, { exerciseLogs, bodyCheckIns, weeklyCheckIns, todayKey }) {
+  const exLog = (exerciseLogs || []).find((l) => l.date === date)
+  const checkedIn =
+    (bodyCheckIns || []).some((c) => c.date === date && (Object.keys(c.regions || {}).length > 0 || c.clotCheck)) ||
+    (weeklyCheckIns || []).some((c) => c.date === date)
+  // A logged session with no minutes recorded still counts: the quick log does not ask for minutes.
+  const loggedSession = exLog?.workoutType && exLog.workoutType !== 'Rest' && exLog.workoutMins == null
+  if (minutesMoved(exLog) >= COUNTS_MIN_MINUTES || loggedSession || checkedIn) return 'counts'
+  if (exLog?.workoutType === 'Rest') return 'rest'
+  if (date > todayKey) return 'ahead'
+  return 'empty'
+}
+
+/**
+ * The week holding today, Monday first, with each day's status and the week's totals.
+ * @param {string} todayKey - today in the person's time zone
+ */
+export function buildWeek(todayKey, data) {
+  const keys = mondayWeekKeys(todayKey)
+  const days = keys.map((date) => {
+    const exLog = (data.exerciseLogs || []).find((l) => l.date === date)
+    return {
+      date,
+      status: dayStatus(date, { ...data, todayKey }),
+      minutes: minutesMoved(exLog),
+      km: kmWalked(exLog),
+      togetherKm: (exLog?.moves || []).filter((m) => m.together).reduce((acc, m) => acc + (Number(m.km) || 0), 0),
+      stamina: (exLog?.moves || []).some((m) => m.kind === 'kapa-haka'),
+      isToday: date === todayKey,
+    }
+  })
+  const totals = days.reduce(
+    (acc, d) => ({ minutes: acc.minutes + d.minutes, km: acc.km + d.km, togetherKm: acc.togetherKm + d.togetherKm }),
+    { minutes: 0, km: 0, togetherKm: 0 }
+  )
+  totals.km = Math.round(totals.km * 10) / 10
+  totals.togetherKm = Math.round(totals.togetherKm * 10) / 10
+  return { days, totals }
+}
+
+/** True when yesterday and the day before were both empty (not rest, not counted). */
+export function twoEmptyDaysBeforeToday(todayKey, data) {
+  return [1, 2].every((back) => dayStatus(addDaysToDateKey(todayKey, -back), { ...data, todayKey }) === 'empty')
+}

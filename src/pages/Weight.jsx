@@ -4,6 +4,7 @@ import { useDateUtils } from '../hooks/useDateUtils'
 import { getDateKeyOffset, addDaysToDateKey, formatLongMonth } from '../utils/date'
 import { bmi, bmiCategory, rateInterpretation, weightAtBmi, BMI_BANDS } from '../utils/personalStats'
 import { fetchAiInsights } from '../services/ai'
+import { sundayReadings, sundayWeightTrend, sundayRateKgPerWeek } from '../utils/sundayTrend'
 import PageFooter from '../components/PageFooter'
 import './Weight.css'
 
@@ -97,9 +98,8 @@ function getLocalInsights(options) {
 
   // —— Logging ——
   if (logCount28 != null && logCount28 > 0) {
-    if (logCount28 >= 4) lines.push(`You’ve logged ${logCount28} times in the last 28 days—solid consistency.`)
-    else if (logCount28 >= 2) lines.push(`A few more logs over the next few weeks will sharpen your trends.`)
-    else lines.push('Log a bit more often when you can—it’ll make the trends and rate clearer.')
+    if (logCount28 >= 4) lines.push(`You’ve weighed in on ${logCount28} of the last four Sundays—solid consistency.`)
+    else lines.push('A Sunday weigh-in each week (Saturday or Monday if you miss it) makes the trend clearer.')
   }
 
   if (lines.length === 0) return ['Add weight and, if you like, Personal details for richer insights.']
@@ -491,18 +491,24 @@ export default function Weight() {
   const [editingMeasurement, setEditingMeasurement] = useState(null)
   const weightList = Array.isArray(weight) ? weight : []
   const weightCampaignRows = [...weightList].sort((a, b) => new Date(a.date) - new Date(b.date))
-  const currentWeight = weightCampaignRows.length > 0 ? weightCampaignRows[weightCampaignRows.length - 1].value : null
+  // Trends, the chart and every insight read Sunday weigh-ins only; midweek rows stay in the log table.
+  const sundayTrendRows = sundayWeightTrend(weightCampaignRows).map((t) => ({ date: t.sunday, value: t.avg }))
+  const sundayOnly = (rows) => {
+    const dates = new Set(sundayReadings(rows).map((r) => r.date))
+    return rows.filter((r) => dates.has(r.date))
+  }
+  const currentWeight = sundayTrendRows.length > 0 ? sundayTrendRows[sundayTrendRows.length - 1].value : null
 
-  // Trend reference = date of your most recent log (so windows always use your data)
-  const lastLogDate = weightCampaignRows.length > 0 ? weightCampaignRows[weightCampaignRows.length - 1].date : null
+  // Trend reference = the latest Sunday with a reading
+  const lastLogDate = sundayTrendRows.length > 0 ? sundayTrendRows[sundayTrendRows.length - 1].date : null
   const trendEndDate = typeof lastLogDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(lastLogDate) ? lastLogDate : today
   const trendReferenceDateFormatted = dateUtils.formatLongDate(trendEndDate)
 
   // Trends: windows ending at your last log date, using only logs in each window
-  const weightTrend7 = getWeightTrendInWindow(weightCampaignRows, getDateKeyOffset(trendEndDate, 7), trendEndDate)
-  const weightTrend14 = getWeightTrendInWindow(weightCampaignRows, getDateKeyOffset(trendEndDate, 14), trendEndDate)
-  const weightTrend28 = getWeightTrendInWindow(weightCampaignRows, getDateKeyOffset(trendEndDate, 28), trendEndDate)
-  const weightTrend90 = getWeightTrendInWindow(weightCampaignRows, getDateKeyOffset(trendEndDate, 90), trendEndDate)
+  const weightTrend7 = getWeightTrendInWindow(sundayTrendRows, getDateKeyOffset(trendEndDate, 7), trendEndDate)
+  const weightTrend14 = getWeightTrendInWindow(sundayTrendRows, getDateKeyOffset(trendEndDate, 14), trendEndDate)
+  const weightTrend28 = getWeightTrendInWindow(sundayTrendRows, getDateKeyOffset(trendEndDate, 28), trendEndDate)
+  const weightTrend90 = getWeightTrendInWindow(sundayTrendRows, getDateKeyOffset(trendEndDate, 90), trendEndDate)
 
   const runInsights = React.useCallback(async (dataOverride) => {
     const key = aiApiKey || (typeof localStorage !== 'undefined' ? localStorage.getItem('body-health-app-data-apikey') : null)
@@ -514,7 +520,8 @@ export default function Weight() {
     setAiLoading(true)
     try {
       const base = { weight, measurements, personalDetails: personalDetails || null }
-      const payload = dataOverride ? { ...base, ...dataOverride } : base
+      const merged = dataOverride ? { ...base, ...dataOverride } : base
+      const payload = { ...merged, weight: sundayOnly([...(merged.weight || [])].sort((a, b) => new Date(a.date) - new Date(b.date))) }
       const insights = await fetchAiInsights(aiProvider, key, payload)
       setAiInsights(insights)
     } catch (err) {
@@ -597,18 +604,11 @@ export default function Weight() {
   })()
 
   // Extra data for rich insights
-  const startWeight = personalDetails?.startingWeightKg ?? (weightCampaignRows.length > 0 ? weightCampaignRows[0].value : null)
+  const startWeight = personalDetails?.startingWeightKg ?? (sundayTrendRows.length > 0 ? sundayTrendRows[0].value : null)
   const goalWeight = personalDetails?.goalWeightKg ?? null
-  const rateKgPerWeek = (() => {
-    if (!weightCampaignRows.length || weightCampaignRows.length < 2) return null
-    const first = weightCampaignRows[0]
-    const last = weightCampaignRows[weightCampaignRows.length - 1]
-    const days = (new Date(last.date) - new Date(first.date)) / (1000 * 60 * 60 * 24)
-    if (days <= 0) return null
-    return (last.value - first.value) / (days / 7)
-  })()
+  const rateKgPerWeek = sundayRateKgPerWeek(weightCampaignRows)
   const d28 = getDateKeyOffset(trendEndDate, 28)
-  const logCount28 = weightCampaignRows.filter((w) => w.date >= d28 && w.date <= trendEndDate).length
+  const logCount28 = sundayTrendRows.filter((w) => w.date > d28 && w.date <= trendEndDate).length
   const measurementDeltasByArea = (() => {
     const out = {}
     const range = measList.filter((m) => m.date >= d28 && m.date <= trendEndDate)
@@ -623,7 +623,7 @@ export default function Weight() {
 
   const waistCm = latestByArea['Waist']?.value ?? latestByArea['Belly']?.value ?? null
 
-  const firstLogDateKey = weightCampaignRows.length > 0 ? weightCampaignRows[0].date : null
+  const firstLogDateKey = sundayTrendRows.length > 0 ? sundayTrendRows[0].date : null
   const localInsightLines = getLocalInsights({
     currentWeight,
     startWeight,
@@ -652,8 +652,8 @@ export default function Weight() {
             <h3>Summary</h3>
             {currentWeight != null ? (
               <>
-                <p className="summary-current"><strong>{currentWeight} kg</strong> <span className="muted">current</span></p>
-                <p className="trend-as-of muted small">Trends as of your last log: {trendReferenceDateFormatted}</p>
+                <p className="summary-current"><strong>{currentWeight} kg</strong> <span className="muted">4-Sunday average</span></p>
+                <p className="trend-as-of muted small">Trends as of the Sunday of {trendReferenceDateFormatted}</p>
                 <dl className="summary-trends">
                   <dt>7-day</dt>
                   <dd>{weightTrend7 != null ? `${weightTrend7.delta >= 0 ? '+' : ''}${weightTrend7.delta.toFixed(1)} kg` : '—'}</dd>
@@ -664,10 +664,14 @@ export default function Weight() {
                   <dt>3-month</dt>
                   <dd>{weightTrend90 != null ? `${weightTrend90.delta >= 0 ? '+' : ''}${weightTrend90.delta.toFixed(1)} kg` : '—'}</dd>
                 </dl>
-                <p className="muted small">Trend = change over period from logs in that window (negative = loss).</p>
+                <p className="muted small">Trend = change in the 4-Sunday average over that period (negative = loss). Midweek weigh-ins stay in your log but out of the trend.</p>
               </>
             ) : (
-              <p className="muted">Log weight to see summary and trends.</p>
+              <p className="muted">
+                {weightCampaignRows.length > 0
+                  ? 'Trends use Sunday weigh-ins (or the Saturday or Monday beside one). Your next Sunday reading starts them.'
+                  : 'Log weight to see summary and trends.'}
+              </p>
             )}
           </div>
           <div className="card">
@@ -786,7 +790,8 @@ export default function Weight() {
                       ← Back to table
                     </button>
                     <h3>Weight trend</h3>
-                    <WeightTrendChart rows={weightCampaignRows} formatShortDate={dateUtils.formatShortDate} heightCm={personalDetails?.heightCm ?? null} />
+                    <p className="muted small">4-Sunday average of Sunday weigh-ins.</p>
+                    <WeightTrendChart rows={sundayTrendRows} formatShortDate={dateUtils.formatShortDate} heightCm={personalDetails?.heightCm ?? null} />
                   </div>
                 )}
               </div>

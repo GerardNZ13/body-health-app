@@ -1,18 +1,15 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { useHealth } from '../store/HealthContext'
 import { useDateUtils } from '../hooks/useDateUtils'
-import { bmi, averageRateKgPerWeek, weeksToGoal, requiredRateKgPerWeek } from '../utils/personalStats'
-import { getRecommendedNutrition, formatRecommendedRange, getActualExerciseLevel, DIET_PATTERN_LABELS } from '../utils/recommendedNutrition'
+import { bmi, weeksToGoal, requiredRateKgPerWeek } from '../utils/personalStats'
+import { sundayWeightTrend, sundayRateKgPerWeek } from '../utils/sundayTrend'
 import { TIMEZONE_OPTIONS } from '../utils/timezones'
 import PageFooter from '../components/PageFooter'
+import HeldMovesCard from '../components/HeldMovesCard'
+import FoodGuideCard from '../components/FoodGuideCard'
 import './Personal.css'
 
 const GOAL_EXERCISE_LEVELS = ['Bronze', 'Gold', 'Platinum']
-const LOSS_RATE_OPTIONS = [
-  { value: 'Bronze', label: 'Bronze — 0–0.5 kg/week' },
-  { value: 'Gold', label: 'Gold — 0.5–1 kg/week' },
-  { value: 'Platinum', label: 'Platinum — 1+ kg/week' },
-]
 const DEFAULT_TIMEZONE = 'Pacific/Auckland'
 
 /** Set to true to show the Steps from phone (Google Fit) section again. */
@@ -37,7 +34,7 @@ const EQUIPMENT_OPTIONS = [
 ]
 
 export default function Personal() {
-  const { profileCode, weight, personalDetails, exerciseGoals, exerciseLogs = [], nutritionLogs = [], setPersonalDetails, setGoals, loadProfile, clearProfile, logExercise, updateExerciseLog, exportProfileData, importProfileData } = useHealth()
+  const { profileCode, weight, personalDetails, exerciseGoals, exerciseLogs = [], nutritionTargets, moveClearances, setMoveClearance, setNutritionTargets, setPersonalDetails, setGoals, loadProfile, clearProfile, logExercise, updateExerciseLog, exportProfileData, importProfileData } = useHealth()
   const userEquipment = exerciseGoals?.equipment || []
   const dateUtils = useDateUtils()
   const todayKey = dateUtils.getTodayKey()
@@ -57,7 +54,7 @@ export default function Personal() {
   const [startingWeightKg, setStartingWeightKg] = useState(personalDetails?.startingWeightKg?.toString() ?? '')
   const [goalWeightKg, setGoalWeightKg] = useState(personalDetails?.goalWeightKg?.toString() ?? '')
   const [goalExerciseLevel, setGoalExerciseLevel] = useState(personalDetails?.goalExerciseLevel ?? 'Gold')
-  const [desiredLossRateTier, setDesiredLossRateTier] = useState(personalDetails?.desiredLossRateTier ?? 'Gold')
+  const [togetherWith, setTogetherWith] = useState(personalDetails?.togetherWith ?? '')
   const [timeZone, setTimeZone] = useState(personalDetails?.timeZone ?? DEFAULT_TIMEZONE)
   const [stepsDaily, setStepsDaily] = useState((exerciseGoals?.stepsDaily ?? 6000).toString())
   const [activityKcalDaily, setActivityKcalDaily] = useState((exerciseGoals?.activityKcalDaily ?? 300).toString())
@@ -83,13 +80,13 @@ export default function Personal() {
     setStartingWeightKg(personalDetails?.startingWeightKg?.toString() ?? '')
     setGoalWeightKg(personalDetails?.goalWeightKg?.toString() ?? '')
     setGoalExerciseLevel(personalDetails?.goalExerciseLevel ?? 'Gold')
-    setDesiredLossRateTier(personalDetails?.desiredLossRateTier ?? 'Gold')
+    setTogetherWith(personalDetails?.togetherWith ?? '')
     setTimeZone(personalDetails?.timeZone ?? DEFAULT_TIMEZONE)
     setStepsDaily((exerciseGoals?.stepsDaily ?? 6000).toString())
     setActivityKcalDaily((exerciseGoals?.activityKcalDaily ?? 300).toString())
     setWorkoutMinsDaily((exerciseGoals?.workoutMinsDaily ?? 30).toString())
     setMovementHoursDaily((exerciseGoals?.movementHoursDaily ?? 8).toString())
-  }, [personalDetails?.age, personalDetails?.heightCm, personalDetails?.startingWeightKg, personalDetails?.goalWeightKg, personalDetails?.goalExerciseLevel, personalDetails?.desiredLossRateTier, personalDetails?.timeZone, exerciseGoals?.stepsDaily, exerciseGoals?.activityKcalDaily, exerciseGoals?.workoutMinsDaily, exerciseGoals?.movementHoursDaily])
+  }, [personalDetails?.age, personalDetails?.heightCm, personalDetails?.startingWeightKg, personalDetails?.goalWeightKg, personalDetails?.goalExerciseLevel, personalDetails?.togetherWith, personalDetails?.timeZone, exerciseGoals?.stepsDaily, exerciseGoals?.activityKcalDaily, exerciseGoals?.workoutMinsDaily, exerciseGoals?.movementHoursDaily])
 
   const handleSave = (e) => {
     e.preventDefault()
@@ -99,7 +96,7 @@ export default function Personal() {
       startingWeightKg: startingWeightKg.trim() ? parseFloat(startingWeightKg) : null,
       goalWeightKg: goalWeightKg.trim() ? parseFloat(goalWeightKg) : null,
       goalExerciseLevel: goalExerciseLevel || 'Gold',
-      desiredLossRateTier: desiredLossRateTier || 'Gold',
+      togetherWith: togetherWith.trim(),
       timeZone: timeZone || DEFAULT_TIMEZONE,
     })
     const stepsNum = parseInt(stepsDaily, 10)
@@ -116,7 +113,10 @@ export default function Personal() {
 
   const weightList = Array.isArray(weight) ? weight : []
   const sortedWeight = [...weightList].sort((a, b) => new Date(a.date) - new Date(b.date))
-  const currentWeight = sortedWeight.length > 0 ? sortedWeight[sortedWeight.length - 1].value : null
+  const sundayTrend = sundayWeightTrend(sortedWeight)
+  const currentWeight = sundayTrend.length > 0
+    ? sundayTrend[sundayTrend.length - 1].avg
+    : sortedWeight.length > 0 ? sortedWeight[sortedWeight.length - 1].value : null
   const startKg = personalDetails?.startingWeightKg ?? (sortedWeight.length > 0 ? sortedWeight[0].value : null)
   const goalKg = personalDetails?.goalWeightKg ?? null
   const height = personalDetails?.heightCm ?? null
@@ -125,24 +125,11 @@ export default function Personal() {
   const bmiStart = height != null && startKg != null ? bmi(startKg, height) : null
   const bmiGoal = height != null && goalKg != null ? bmi(goalKg, height) : null
   const kgToGo = currentWeight != null && goalKg != null ? goalKg - currentWeight : null
-  const ratePerWeek = averageRateKgPerWeek(sortedWeight)
+  const ratePerWeek = sundayRateKgPerWeek(sortedWeight)
   const weeksAtCurrentRate = currentWeight != null && goalKg != null && ratePerWeek != null && ratePerWeek < 0
     ? weeksToGoal(currentWeight, goalKg, ratePerWeek)
     : null
   const requiredRate26 = currentWeight != null && goalKg != null ? requiredRateKgPerWeek(currentWeight, goalKg, 26) : null
-  const recentDayKeys = dateUtils.getWeekKeys(14)
-  const recommendedNutrition = getRecommendedNutrition(personalDetails ?? {}, currentWeight, {
-    nutritionLogs: nutritionLogs ?? [],
-    dayKeys: recentDayKeys,
-  })
-  const recommendedRangeText = formatRecommendedRange(recommendedNutrition)
-  const actualExerciseLevel = getActualExerciseLevel(exerciseLogs ?? [], 15)
-  const goalExerciseLevelDisplay = personalDetails?.goalExerciseLevel ?? 'Gold'
-  const showActivityNote = actualExerciseLevel && actualExerciseLevel !== goalExerciseLevelDisplay
-  const lossRateTierDisplay = personalDetails?.desiredLossRateTier ?? 'Gold'
-  const lossRateLabel = goalKg != null && currentWeight != null && currentWeight - goalKg > 1
-    ? { Bronze: '0–0.5', Gold: '0.5–1', Platinum: '1+' }[lossRateTierDisplay]
-    : null
 
   const handleSwitchProfile = (e) => {
     e.preventDefault()
@@ -332,16 +319,12 @@ export default function Personal() {
                     <option key={l} value={l}>{l}</option>
                   ))}
                 </select>
-                <p className="input-hint muted small">Activity level you want to be at (feeds energy calculation).</p>
+                <p className="input-hint muted small">Activity level you want to be at.</p>
               </div>
               <div className="input-group">
-                <label>Desired weight loss rate</label>
-                <select value={desiredLossRateTier} onChange={(e) => setDesiredLossRateTier(e.target.value)}>
-                  {LOSS_RATE_OPTIONS.map(({ value, label }) => (
-                    <option key={value} value={value}>{label}</option>
-                  ))}
-                </select>
-                <p className="input-hint muted small">When goal weight is below current, this sets the calorie deficit.</p>
+                <label htmlFor="together-with">Who you move with (optional)</label>
+                <input id="together-with" type="text" value={togetherWith} onChange={(e) => setTogetherWith(e.target.value)} placeholder="e.g. my son, Dad" maxLength={30} />
+                <p className="input-hint muted small">Shows a &quot;with …&quot; tick when you log a walk or session, and a shared km total on the Dashboard.</p>
               </div>
               <div className="input-group">
                 <label>Timezone</label>
@@ -412,6 +395,22 @@ export default function Personal() {
           </div>
         </form>
       </section>
+
+      <HeldMovesCard
+        moveClearances={moveClearances}
+        setMoveClearance={setMoveClearance}
+        todayKey={todayKey}
+        formatDate={dateUtils.formatLongDate}
+      />
+
+      <FoodGuideCard
+        personalDetails={personalDetails}
+        nutritionTargets={nutritionTargets}
+        setPersonalDetails={setPersonalDetails}
+        setNutritionTargets={setNutritionTargets}
+        todayKey={todayKey}
+        formatDate={dateUtils.formatLongDate}
+      />
 
       <section className="card equipment-card">
         <h3>Equipment I have</h3>
@@ -485,24 +484,6 @@ export default function Personal() {
         )}
         {stepsSyncError && <p className="small snapshot-red">{stepsSyncError}</p>}
       </section>
-      )}
-
-      {recommendedRangeText && (
-        <section className="card">
-          <h3>Recommended daily nutrition</h3>
-          <p className="muted small">Based on your details (height, weight, age, goal and activity level), the recommended range is:</p>
-          <p className="recommended-range">{recommendedRangeText}</p>
-          {lossRateLabel != null && recommendedNutrition?._inDeficit && (
-            <p className="muted small">Weight loss rate: {lossRateTierDisplay} = {lossRateLabel} kg/week; deficit applied to calories.</p>
-          )}
-          {recommendedNutrition?._dietPattern && recommendedNutrition._dietPattern !== 'balanced' && (
-            <p className="muted small">Your recent eating looks {DIET_PATTERN_LABELS[recommendedNutrition._dietPattern] ?? recommendedNutrition._dietPattern} — suggested macros are adjusted accordingly.</p>
-          )}
-          {showActivityNote && (
-            <p className="activity-note muted small">You&apos;re aiming for <strong>{goalExerciseLevelDisplay}</strong> activity, but lately you&apos;ve been at <strong>{actualExerciseLevel}</strong>.</p>
-          )}
-          <p className="muted small">The Nutrition page uses this for your traffic light and daily totals.</p>
-        </section>
       )}
 
       <section className="card">

@@ -1,0 +1,50 @@
+.held-moves-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.held-move-group {
+  border-top: 1px solid var(--border, #2c2f36);
+  padding: 0.75rem 0;
+}
+.held-move-group:first-child {
+  border-top: none;
+}
+.held-move-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  align-items: flex-start;
+}
+.held-move-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+.held-move-status {
+  color: #f59e0b;
+}
+.held-move-switch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  flex-shrink: 0;
+  max-width: 6.5rem;
+  text-align: center;
+  cursor: pointer;
+}
+.held-move-switch input {
+  width: 2.4rem;
+  height: 1.3rem;
+  accent-color: #22c55e;
+}
+.held-move-switch-label {
+  line-height: 1.2;
+}
+.held-move-form {
+  margin-top: 0.6rem;
+  display: grid;
+  gap: 0.5rem;
+}

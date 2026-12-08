@@ -1,0 +1,101 @@
+.counts-week-row {
+  list-style: none;
+  margin: 0.75rem 0 0.5rem;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.3rem;
+}
+.counts-day-btn {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.45rem 0.1rem;
+  border-radius: 10px;
+  border: 1px solid var(--border, #2d333b);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  min-height: 4.2rem;
+}
+.counts-day-btn:disabled {
+  cursor: default;
+}
+.counts-day-name {
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+.counts-day-mark {
+  font-size: 1.05rem;
+  min-height: 1.3rem;
+}
+.counts-day-label {
+  font-size: 0.65rem;
+  opacity: 0.8;
+  min-height: 0.9rem;
+}
+.counts-day-counts .counts-day-btn {
+  background: rgba(63, 185, 80, 0.16);
+  border-color: var(--accent, #3fb950);
+}
+.counts-day-rest .counts-day-btn {
+  background: rgba(139, 148, 158, 0.14);
+}
+.counts-day-rest .counts-day-mark {
+  font-size: 0.75rem;
+}
+.counts-day-ahead .counts-day-btn {
+  opacity: 0.65;
+}
+.counts-day.is-today .counts-day-btn {
+  outline: 2px solid var(--accent, #3fb950);
+  outline-offset: 1px;
+}
+.counts-week-totals {
+  margin: 0.4rem 0;
+}
+.counts-week-nudge {
+  margin: 0.5rem 0;
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--accent, #3fb950);
+  background: rgba(63, 185, 80, 0.08);
+}
+.counts-move-form {
+  margin-top: 0.75rem;
+  border-top: 1px solid var(--border, #2d333b);
+  padding-top: 0.75rem;
+}
+.counts-move-form h4 {
+  margin: 0 0 0.5rem;
+}
+.counts-move-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+@media (max-width: 480px) {
+  .counts-move-fields {
+    grid-template-columns: 1fr 1fr;
+  }
+  .counts-move-fields .input-group:first-child {
+    grid-column: 1 / -1;
+  }
+}
+.counts-together {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.5rem 0;
+}
+.sunday-check-in .form-grid-1 {
+  display: grid;
+  gap: 0.5rem;
+}
+.choice-row {
+  display: flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
