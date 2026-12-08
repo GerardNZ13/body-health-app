@@ -128,6 +128,8 @@ export default function Exercise() {
         stepsToday: todayLog?.steps ?? null,
         workLevel,
         bodyCheckIn: todayBodyCheckIn,
+        coachNotes: personalDetails?.coachNotes || '',
+        userEquipment,
       })
       setExerciseSuggestion(text)
     } catch (err) {
@@ -135,7 +137,7 @@ export default function Exercise() {
     } finally {
       setSuggestionLoading(false)
     }
-  }, [aiApiKey, aiProvider, suggestionType, weight, exerciseLogs, todayLog?.steps, workLevel, setExerciseSuggestion])
+  }, [aiApiKey, aiProvider, suggestionType, weight, exerciseLogs, todayLog?.steps, workLevel, todayBodyCheckIn, personalDetails?.coachNotes, userEquipment, setExerciseSuggestion])
 
   const handleLogSteps = (e) => {
     e.preventDefault()

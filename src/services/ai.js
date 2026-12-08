@@ -6,7 +6,73 @@ import { COACH_SYSTEM_PROMPT } from '../config/coachContext.js'
 import { BODY_REGIONS, FEELING_OPTIONS } from '../data/bodyRegions.js'
 import { formatBodyCheckInForPrompt } from '../utils/bodyAdaptation.js'
 
-function buildUserPrompt(weight = [], measurements = [], personalDetails = null) {
+/**
+ * Model names in one place. Google shut gemini-2.0-flash-lite down on 1 June 2026;
+ * check https://ai.google.dev/gemini-api/docs/deprecations before changing these.
+ */
+export const GEMINI_MODEL = 'gemini-3.5-flash-lite'
+export const OPENAI_MODEL = 'gpt-4o-mini'
+
+/** Prompt block for the user's own "About me, for the coach" notes; empty when there are none. */
+function coachNotesBlock(coachNotes) {
+  const text = typeof coachNotes === 'string' ? coachNotes.trim() : ''
+  return text ? `\n\nAbout me, written by the user for the coach (respect any limits listed here):\n${text}\n` : ''
+}
+
+function providerError(providerLabel, model, status, message) {
+  return new Error(`${providerLabel} model ${model} failed: ${message || `API error ${status}`}`)
+}
+
+/** Send one system + user prompt to the chosen provider and return the reply text. */
+async function callProvider(provider, apiKey, { system, user, maxTokens, temperature = 0.7 }) {
+  if (provider === 'openai') {
+    const res = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model: OPENAI_MODEL,
+        messages: [
+          { role: 'system', content: system },
+          { role: 'user', content: user },
+        ],
+        max_tokens: maxTokens,
+      }),
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw providerError('OpenAI', OPENAI_MODEL, res.status, err.error?.message)
+    }
+    const data = await res.json()
+    return data.choices?.[0]?.message?.content?.trim() || ''
+  }
+  if (provider === 'gemini') {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: system }] },
+        contents: [{ role: 'user', parts: [{ text: user }] }],
+        generationConfig: { maxOutputTokens: maxTokens, temperature },
+      }),
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw providerError('Gemini', GEMINI_MODEL, res.status, err?.error?.message || err?.message)
+    }
+    const data = await res.json()
+    if (data.candidates?.[0]?.finishReason === 'SAFETY') {
+      throw providerError('Gemini', GEMINI_MODEL, res.status, 'response was blocked by safety filters.')
+    }
+    return data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || ''
+  }
+  throw new Error(`Unknown provider: ${provider}`)
+}
+
+function buildUserPrompt(weight = [], measurements = [], personalDetails = null, coachNotes = '') {
   const recentWeight = weight.slice(-30).map((w) => `${w.date}: ${w.value} kg${w.phase ? ` [${w.phase}]` : ''}${w.note ? ` (${w.note})` : ''}`).join('\n')
   const recentMeas = measurements.slice(-50).map((m) => `${m.date} ${m.name}: ${m.value} ${m.unit}`).join('\n')
   let profileBlock = ''
@@ -19,7 +85,7 @@ function buildUserPrompt(weight = [], measurements = [], personalDetails = null)
     if (personalDetails.goalExerciseLevel) parts.push(`goal exercise level ${personalDetails.goalExerciseLevel}`)
     profileBlock = `\nUser profile: ${parts.join(', ')}.\n`
   }
-  return `Here is the user's current data. Using your coach persona and the rules you were given, respond with Bronze / Gold / Platinum+ options. Consider energy, leg load (steps/soreness), and progress toward their goals. Use ONLY this data; do not invent numbers.${profileBlock}
+  return `Here is the user's current data. Using your coach persona and the rules you were given, respond with Bronze / Gold / Platinum+ options. Consider energy, leg load (steps/soreness), and progress toward their goals. Use ONLY this data; do not invent numbers.${profileBlock}${coachNotesBlock(coachNotes)}
 
 Weight history (Log 1 – most recent last):
 ${recentWeight || 'No weight data yet.'}
@@ -28,77 +94,22 @@ Body measurements (Log 2 – most recent last):
 ${recentMeas || 'No measurement data yet.'}`
 }
 
-export async function fetchOpenAiInsights(apiKey, { weight = [], measurements = [], personalDetails = null }) {
-  const userPrompt = buildUserPrompt(weight, measurements, personalDetails)
-  const res = await fetch('https://api.openai.com/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify({
-      model: 'gpt-4o-mini',
-      messages: [
-        { role: 'system', content: COACH_SYSTEM_PROMPT },
-        { role: 'user', content: userPrompt },
-      ],
-      max_tokens: 700,
-    }),
-  })
-
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}))
-    throw new Error(err.error?.message || `API error ${res.status}`)
-  }
-
-  const data = await res.json()
-  const text = data.choices?.[0]?.message?.content?.trim()
-  return text || 'No response.'
-}
-
 /**
- * Google Gemini API. Uses gemini-2.0-flash-lite (free tier often has quota; fallback from 2.0-flash).
- * Get a free API key at https://aistudio.google.com/apikey
+ * coachNotes is the user's "About me, for the coach" text. Pass it only when the user
+ * pressed an AI button, never on automatic runs.
  */
-const GEMINI_MODEL = 'gemini-2.0-flash-lite'
-export async function fetchGeminiInsights(apiKey, { weight = [], measurements = [], personalDetails = null }) {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: COACH_SYSTEM_PROMPT }] },
-      contents: [{ role: 'user', parts: [{ text: buildUserPrompt(weight, measurements, personalDetails) }] }],
-      generationConfig: {
-        maxOutputTokens: 700,
-        temperature: 0.7,
-      },
-    }),
-  })
-
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}))
-    const msg = err?.error?.message || err?.message || `API error ${res.status}`
-    throw new Error(msg)
-  }
-
-  const data = await res.json()
-  const text = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim()
-  if (data.candidates?.[0]?.finishReason === 'SAFETY') {
-    throw new Error('Response was blocked by safety filters.')
-  }
-  return text || 'No response.'
-}
-
-export async function fetchAiInsights(provider, apiKey, { weight = [], measurements = [], personalDetails = null }) {
+export async function fetchAiInsights(provider, apiKey, { weight = [], measurements = [], personalDetails = null, coachNotes = '' }) {
   if (!apiKey) throw new Error('API key required.')
-  if (provider === 'openai') return fetchOpenAiInsights(apiKey, { weight, measurements, personalDetails })
-  if (provider === 'gemini') return fetchGeminiInsights(apiKey, { weight, measurements, personalDetails })
-  throw new Error(`Unknown provider: ${provider}`)
+  const text = await callProvider(provider, apiKey, {
+    system: COACH_SYSTEM_PROMPT,
+    user: buildUserPrompt(weight, measurements, personalDetails, coachNotes),
+    maxTokens: 700,
+  })
+  return text || 'No response.'
 }
 
 /** Build user prompt for workout suggestion (Exercise page). Uses weight + workout type + recent tier history + work level + optional body check-in. */
-function buildExercisePrompt(workoutType, currentWeightKg, exerciseLogs = [], stepsToday, workLevel = null, bodyCheckInSummary = null) {
+function buildExercisePrompt(workoutType, currentWeightKg, exerciseLogs = [], stepsToday, workLevel = null, bodyCheckInSummary = null, coachNotes = '', userEquipment = []) {
   const recentWithTier = exerciseLogs
     .filter((l) => l.workoutType)
     .slice(-10)
@@ -118,62 +129,22 @@ Today's steps so far: ${stepsToday != null ? stepsToday : 'not logged'}
 ${workLevelLine}${bodyLine}
 Recent sessions (type and tier they did):
 ${recentWithTier || 'No recent workout logs with tier yet.'}
-
-Respond with a concrete workout in Bronze / Gold / Platinum+ format. For each tier, list specific exercises appropriate for their current weight (e.g. wall push-up vs knee vs full push-up for Push day). Use their equipment: 4 kg and 6 kg kettlebells. If they have been doing mostly Gold lately, include a clear progression so Platinum becomes the next target. End with one List D (mobility) cool-down and a Leg Health reminder if steps are high or they reported fatigue. Plain text only, no markdown.`
+${coachNotesBlock(coachNotes)}
+Respond with a concrete workout in Bronze / Gold / Platinum+ format. For each tier, list specific exercises appropriate for their current weight (e.g. wall push-up vs knee vs full push-up for Push day). ${userEquipment?.length ? `Use only their equipment: ${userEquipment.join(', ')} (or bodyweight).` : 'Assume bodyweight only unless they say otherwise.'} If they have been doing mostly Gold lately, include a clear progression so Platinum becomes the next target. End with one gentle mobility cool-down. Plain text only, no markdown.`
 }
 
-export async function fetchExerciseSuggestion(provider, apiKey, { workoutType, weight = [], exerciseLogs = [], stepsToday, workLevel = null, bodyCheckIn = null }) {
+/** Workout suggestion for the Exercise page. Pass coachNotes only from a button press. */
+export async function fetchExerciseSuggestion(provider, apiKey, { workoutType, weight = [], exerciseLogs = [], stepsToday, workLevel = null, bodyCheckIn = null, coachNotes = '', userEquipment = [] }) {
   const currentWeightKg = weight.length ? weight[weight.length - 1].value : null
   const bodyCheckInSummary = bodyCheckIn && typeof bodyCheckIn === 'object' && Object.keys(bodyCheckIn).length > 0
     ? formatBodyCheckInForPrompt(bodyCheckIn, BODY_REGIONS, FEELING_OPTIONS)
     : null
-  const userPrompt = buildExercisePrompt(workoutType, currentWeightKg, exerciseLogs, stepsToday, workLevel, bodyCheckInSummary)
-  if (provider === 'openai') {
-    const res = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify({
-        model: 'gpt-4o-mini',
-        messages: [
-          { role: 'system', content: COACH_SYSTEM_PROMPT },
-          { role: 'user', content: userPrompt },
-        ],
-        max_tokens: 800,
-      }),
-    })
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}))
-      throw new Error(err.error?.message || `API error ${res.status}`)
-    }
-    const data = await res.json()
-    return data.choices?.[0]?.message?.content?.trim() || 'No response.'
-  }
-  if (provider === 'gemini') {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: COACH_SYSTEM_PROMPT }] },
-        contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-        generationConfig: { maxOutputTokens: 800, temperature: 0.7 },
-      }),
-    })
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}))
-      throw new Error(err?.error?.message || err?.message || `API error ${res.status}`)
-    }
-    const data = await res.json()
-    if (data.candidates?.[0]?.finishReason === 'SAFETY') throw new Error('Response blocked by safety filters.')
-    return data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || 'No response.'
-  }
-  throw new Error(`Unknown provider: ${provider}`)
+  const userPrompt = buildExercisePrompt(workoutType, currentWeightKg, exerciseLogs, stepsToday, workLevel, bodyCheckInSummary, coachNotes, userEquipment)
+  const text = await callProvider(provider, apiKey, { system: COACH_SYSTEM_PROMPT, user: userPrompt, maxTokens: 800 })
+  return text || 'No response.'
 }
 
-const LIBRARY_UPDATE_PROMPT = `You are building an exercise library for a holistic body coach app. The user has 4 kg and 6 kg kettlebells, resistance band, wall, chair, bench. Tiers are based on ability and readiness, not body weight: Bronze = building base/recovery/low energy, Gold = intermediate, Platinum = advanced. Include sets and reps for every exercise. Use 3 sets for strength/mobility/cardio wherever possible (consistent "3 set" constant across levels). Mark each exercise with "core": true (primary for the goal) or "core": false (additional builder).
+const LIBRARY_UPDATE_PROMPT = `You are building an exercise library for a holistic body coach app. Tiers are based on ability and readiness, not body weight: Bronze = building base/recovery/low energy, Gold = intermediate, Platinum = advanced. Include sets and reps for every exercise. Use 3 sets for strength/mobility/cardio wherever possible (consistent "3 set" constant across levels). Mark each exercise with "core": true (primary for the goal) or "core": false (additional builder).
 
 Output ONLY valid JSON, no markdown or other text. Structure (each exercise: name, description, equipment, sets, reps, core):
 {"push":{"bronze":[{"name":"...","description":"...","equipment":"...","sets":3,"reps":"8-12","core":true}],"gold":[...],"platinum":[...]},"pull":{"bronze":[...],"gold":[...],"platinum":[...]},"legs":{"bronze":[...],"gold":[...],"platinum":[...]},"mobility":{"bronze":[...],"gold":[...],"platinum":[...]},"cardio":{"bronze":[...],"gold":[...],"platinum":[...]}}
@@ -206,49 +177,6 @@ export async function fetchAndUpdateExerciseLibrary(provider, apiKey, userEquipm
     ? `\n\nUser's equipment (only suggest exercises that use these or bodyweight): ${userEquipment.join(', ')}.`
     : ''
   const prompt = LIBRARY_UPDATE_PROMPT + equipmentLine
-  if (provider === 'openai') {
-    const res = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify({
-        model: 'gpt-4o-mini',
-        messages: [
-          { role: 'system', content: COACH_SYSTEM_PROMPT },
-          { role: 'user', content: prompt },
-        ],
-        max_tokens: 2000,
-      }),
-    })
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}))
-      throw new Error(err.error?.message || `API error ${res.status}`)
-    }
-    const data = await res.json()
-    const text = data.choices?.[0]?.message?.content?.trim() || ''
-    return parseLibraryFromResponse(text)
-  }
-  if (provider === 'gemini') {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: COACH_SYSTEM_PROMPT }] },
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        generationConfig: { maxOutputTokens: 2000, temperature: 0.4 },
-      }),
-    })
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}))
-      throw new Error(err?.error?.message || err?.message || `API error ${res.status}`)
-    }
-    const data = await res.json()
-    if (data.candidates?.[0]?.finishReason === 'SAFETY') throw new Error('Response blocked by safety filters.')
-    const text = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || ''
-    return parseLibraryFromResponse(text)
-  }
-  throw new Error(`Unknown provider: ${provider}`)
+  const text = await callProvider(provider, apiKey, { system: COACH_SYSTEM_PROMPT, user: prompt, maxTokens: 2000, temperature: 0.4 })
+  return parseLibraryFromResponse(text)
 }

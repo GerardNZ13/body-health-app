@@ -31,14 +31,14 @@ export default function Readme() {
         <h2>Data store (HealthContext)</h2>
         <p>Single React context + reducer. Persisted to localStorage under <code>body-health-app-data</code>.</p>
         <ul>
-          <li><strong>personalDetails</strong> — age, heightCm, startingWeightKg, goalWeightKg, goalExerciseLevel.</li>
+          <li><strong>personalDetails</strong> — age, heightCm, startingWeightKg, goalWeightKg, goalExerciseLevel, coachNotes (the “About me, for the coach” text).</li>
           <li><strong>log1WeightCampaign</strong> — Weight & Mass Campaign (date, phase, value, note). Exposed as <code>weight</code>.</li>
           <li><strong>log2MeasurementDelta</strong> — Body measurements by area and date (cm). Exposed as <code>measurements</code>.</li>
           <li><strong>exerciseGoals</strong> — stepsDaily, pplRotation, equipment[], autoSyncSteps, stepsLastSyncedAt.</li>
           <li><strong>exerciseLogs</strong> — Date, steps, workoutType, tier, optional exercisesDone[].</li>
           <li><strong>customExerciseLibrary</strong> — AI-generated exercise library (Push/Pull/Legs/Mobility/Cardio × Bronze/Gold/Platinum). Null = use baseline from <code>src/data/exercises.js</code>.</li>
           <li><strong>nutritionLogs</strong>, <strong>nutritionTargets</strong> — Daily entries and calorie/macro targets.</li>
-          <li><strong>aiApiKey</strong>, <strong>aiProvider</strong>, <strong>aiInsights</strong>, <strong>exerciseSuggestion</strong>, <strong>lastWorkoutResult</strong>.</li>
+          <li><strong>aiApiKey</strong>, <strong>aiProvider</strong>, <strong>aiInsights</strong>, <strong>exerciseSuggestion</strong>, <strong>lastWorkoutResult</strong>. Exports leave out <code>aiApiKey</code>; importing keeps the key already on the device.</li>
         </ul>
       </section>
 
@@ -46,7 +46,7 @@ export default function Readme() {
         <h2>Weight &amp; Body</h2>
         <ul>
           <li><strong>Insights</strong> — Local only. Uses age, height, current weight, BMI, trends (7/14/28/90-day from your last log date), and measurements to produce a short “broad” summary (e.g. progress and encouragement). No API.</li>
-          <li><strong>AI-enabled insights</strong> — Sends weight + measurement history to Gemini (or OpenAI). Uses the coach system prompt in <code>src/config/coachContext.js</code> for personalised, tiered (Bronze/Gold/Platinum) advice. Runs after new weight/measurement or when you click Generate.</li>
+          <li><strong>AI-enabled insights</strong> — Sends weight + measurement history to Gemini (or OpenAI). Uses the general coach rules in <code>src/config/coachContext.js</code> for tiered (Bronze/Gold/Platinum) advice. Runs after new weight/measurement or when you click Generate; only Generate also sends your “About me, for the coach” notes.</li>
           <li>Trends are computed from logs whose dates fall in each window ending on your <em>most recent log date</em> (not calendar today).</li>
         </ul>
       </section>
@@ -65,7 +65,7 @@ export default function Readme() {
 
       <section className="card readme-section">
         <h2>Coach context (coachContext.js)</h2>
-        <p>Defines the “Holistic Body &amp; Mind Coach” persona, Leg Health Integrity Protocol, Sleeper Build &amp; safety disclaimer, user context (age, height, goals, equipment, List D), and the rule to always respond in Bronze / Gold / Platinum tiers. Used by AI for Weight insights and Exercise suggestions.</p>
+        <p>Defines the “Holistic Body &amp; Mind Coach” persona, core principles (add, don’t subtract; rest beats streaks; not a medical professional), general safety rules for leg and hernia warning signs, and the rule to always respond in Bronze / Gold / Platinum tiers. It holds nothing personal: the code is public, so your own context goes in the “About me, for the coach” box on Personal, which stays on your device and is sent only when you press an AI button. AI models are named once at the top of <code>src/services/ai.js</code>.</p>
       </section>
 
       <section className="card readme-section">
