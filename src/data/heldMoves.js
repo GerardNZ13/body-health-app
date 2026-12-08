@@ -10,8 +10,9 @@
  */
 
 // A breathing reminder ("avoid holding your breath", "try not to hold your breath") is advice, not a
-// held move: a negating word earlier on the same line exempts a breath-hold or Valsalva mention.
-const NOT_NEGATED = String.raw`(?<!\b(?:avoid\w*|not|no|never|don['’]t|without)\b.*)`
+// held move: a negating word earlier in the same clause exempts a breath-hold or Valsalva mention.
+// A clause ends at . ; : , ! or ?, so "No rest between sets; hold your breath" stays held.
+const NOT_NEGATED = String.raw`(?<!\b(?:avoid\w*|not|no|never|don['’]t|without)\b[^.;:,!?]*)`
 
 export const HOLD_GROUPS = [
   {

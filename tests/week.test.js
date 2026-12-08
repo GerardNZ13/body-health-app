@@ -100,7 +100,7 @@ test('a day with a logged session cannot be marked or unmarked as rest', () => {
   assert.deepEqual(withRestDay(rested, '2026-12-08', false), [{ date: '2026-12-08', steps: 900 }])
 })
 
-// The captain's choice: 1,000 logged steps (about 10 minutes of walking) count a day; 999 do not.
+// 1,000 logged steps (about 10 minutes of walking) count a day; 999 do not.
 test('1,000 logged steps count the day, 999 do not', () => {
   const at = (steps) => dayStatus('2026-12-08', { exerciseLogs: [{ date: '2026-12-08', steps }], bodyCheckIns: [], weeklyCheckIns: [], todayKey: WEDNESDAY })
   assert.equal(at(1000), 'counts')

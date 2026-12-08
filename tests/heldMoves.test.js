@@ -120,14 +120,18 @@ test('lines of an AI reply that name a held move are left out', () => {
     'Try not to hold your breath.',
     'Breathe out; avoid breath-holding and the Valsalva manoeuvre.',
     'Brace and hold your breath at the top.',
+    'No rest between sets; hold your breath through each rep.',
+    'No pain? Use the Valsalva on the last rep.',
     'Cool-down: calf stretch.',
   ].join('\n')
   const { text, removed } = filterSuggestionText(reply, NOTHING_CLEARED)
-  assert.equal(removed, 3)
+  assert.equal(removed, 5)
   assert.match(text, /Avoid holding your breath/)
   assert.match(text, /Try not to hold your breath/)
   assert.match(text, /avoid breath-holding and the Valsalva/)
   assert.doesNotMatch(text, /Brace and hold your breath/)
+  assert.doesNotMatch(text, /hold your breath through each rep/)
+  assert.doesNotMatch(text, /Use the Valsalva/)
   assert.match(text, /march in place, swing your arms/)
   assert.match(text, /Goblet squat/)
   assert.match(text, /Glute bridge/)
@@ -149,7 +153,7 @@ test('the AI insights prompt names the held groups while they are held', () => {
   assert.doesNotMatch(buildUserPrompt([], [], null, '', []), /Never suggest these/)
 })
 
-// The captain's choice: a profile can say these holds don't apply to it; every other profile stays held.
+// A profile can say these holds don't apply to it; every other profile stays held.
 test('a profile whose holds do not apply gets the full Pull library; one without the choice stays held', () => {
   const notMine = getHeldGroupIds({ holdsDontApply: { on: '2026-12-08' } })
   assert.deepEqual(notMine, [])
