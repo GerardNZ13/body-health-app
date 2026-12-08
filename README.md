@@ -4,9 +4,11 @@ A **personal** health app that combines weight/measurements, exercise goals, and
 
 ## What it does
 
-- **Weight & body** — Log weight and body measurements (chest, waist, hips, etc.). View trends and get **AI insights** (optional OpenAI API key) based on your history.
-- **Exercise** — Start with **How's the body?**: pick body areas and how they feel (No issue, Sore, Iffy, Painful, Weak). Then get **Today's workout suggestion** (Push / Pull / Legs / Mobility / Cardio, Bronze–Platinum tiers). Suggestions adapt to what you reported (e.g. easier on sore knees). Steps and activity rings appear only when you set goals in **Personal**.
-- **Nutrition** — Search or barcode-scan foods using **Open Food Facts** (real nutrition data). Set daily targets and get a **red / orange / green** snapshot for today and weekly average.
+- **This week** — The Dashboard opens on a Monday-to-Sunday row. A day counts with 10 minutes of movement, 1,000 steps or a check-in; rest days show as rest; empty days stay plain, and there is no streak. Log a walk, stretch or kapa haka practice (a stamina day) in a few taps, with an optional "together" tick and shared kilometres. A **Sunday check-in** asks what you did, weight, body fat (optional, home scale), legs, back, gut, energy and one win.
+- **Weight & body** — Log weight and body measurements (chest, waist, hips, etc.). Trends, the chart and insights use **Sunday weigh-ins only** (Saturday, then Monday, stands in for a missed Sunday), drawn as a 4-Sunday average; midweek weigh-ins stay in the log. Optional **AI insights** based on your history.
+- **Exercise** — Start with **How's the body?**: pick body areas and how they feel (No issue, Sore, Iffy, Painful, Weak). Then get **Today's workout suggestion** (Push / Pull / Legs / Mobility / Cardio, Bronze–Platinum tiers). Suggestions adapt to what you reported (e.g. easier on sore knees). An iffy or painful ankle, calf or back of knee brings up a short **clot check** before any leg, stretch or AI suggestion. Steps and activity rings appear only when you set goals in **Personal**.
+- **Moves held back** — Overhead pressing, pulling work, the hernia list (swings, planks, sit-ups, crunches, heavy carries, breath-holding) and the dead hang stay out of every suggestion, the AI's included, until you turn on **Cleared by GP or physio** on **Personal** and say who cleared it and when. On a profile for someone without these holds (a second person on their own phone), tick **These holds don't apply to me** instead.
+- **Nutrition** — Search or barcode-scan foods using **Open Food Facts** (real nutrition data). The **red / orange / green** snapshot judges protein, veg or fibre, and water; calories count only when you add a calorie target from your GP or dietitian on **Personal**. Tap bloating and reflux each day and tag foods (caffeine, fizzy, late meal, spicy, big meal); the week shows gut days beside caffeine and fizzy days, without claiming a cause.
 
 All data stays in your browser (localStorage). No account or server required.
 
@@ -36,7 +38,8 @@ On **Weight & body**, you can use **Google Gemini** or **OpenAI**. Insights are 
 
 ## Customise
 
-- **Targets** — Edit daily calories and macros in **Nutrition** (Daily targets). Set steps, activity kcal, workout minutes, and movement hours in **Personal**; those rings then show on the Exercise page.
+- **Targets** — Set protein to aim for, and a calorie target only if your GP or dietitian gave you one, in **Personal** (Food guide). Set steps, activity kcal, workout minutes, and movement hours in **Personal**; those rings then show on the Exercise page.
+- **A second person** — Each phone keeps its own profile. Someone you move with installs the app on their own phone and starts their own profile; nothing about their body is stored on yours. "Who you move with" on **Personal** names them on the together tick.
 - **Measurements** — Use any of the preset body measurement names or add more in `Weight.jsx` (`MEASUREMENT_NAMES`).
 
 ## GitHub Pages
@@ -62,6 +65,16 @@ Then open DevTools (F12) → **Console** and **Network**. If you see "Loading…
 ## Android APK
 
 You can build the same app as an **Android APK** (runs in a WebView, same behaviour as the browser). See **[ANDROID_APK.md](ANDROID_APK.md)** for build and run steps. Requires Node, Android Studio, and `npm run cap:sync` then open `android-app` in Android Studio.
+
+The web build also ships a web app manifest, so Chrome on Android can **Add to Home screen** and open it full screen.
+
+## Tests
+
+```bash
+npm test
+```
+
+Runs the checks in `tests/` with Node's built-in test runner (no extra packages).
 
 ## Tech
 

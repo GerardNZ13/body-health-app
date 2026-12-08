@@ -26,7 +26,7 @@ The **entire Body Health web app** runs inside an Android app (WebView) so you c
    - In Android Studio: **Build → Build Bundle(s) / APK(s) → Build APK(s)**.
    - The APK is at: `android-app/app/build/outputs/apk/debug/app-debug.apk` (debug) or `.../release/` (after signing).
 
-   From the command line (with Android SDK and `ANDROID_HOME` set):
+   From the command line (with JDK 17, the Android SDK and `ANDROID_HOME` set; the SDK needs `platforms;android-34` and `build-tools;34.0.0`):
    ```bash
    cd android-app
    ./gradlew assembleDebug

@@ -25,15 +25,14 @@ export function getDateKeyDaysAgo(days, tz = DEFAULT_TZ) {
 
 /** YYYY-MM-DD for N days before a given date key (e.g. "2025-02-15", 7 => "2025-02-08"). Calendar math; use for trend windows. */
 export function getDateKeyOffset(dateKey, daysBack) {
-  const d = new Date(dateKey + 'T12:00:00')
-  d.setDate(d.getDate() - daysBack)
-  return d.toISOString().slice(0, 10)
+  return addDaysToDateKey(dateKey, -daysBack)
 }
 
 /** YYYY-MM-DD for N days after a given date key (e.g. "2025-02-15", 90 => "2025-05-16"). */
 export function addDaysToDateKey(dateKey, days) {
-  const d = new Date(dateKey + 'T12:00:00')
-  d.setDate(d.getDate() + days)
+  // UTC noon on both sides: local noon read back with toISOString lands on the previous day east of UTC+12.
+  const d = new Date(dateKey + 'T12:00:00Z')
+  d.setUTCDate(d.getUTCDate() + days)
   return d.toISOString().slice(0, 10)
 }
 
@@ -75,4 +74,16 @@ export function formatLongMonth(key, tz = DEFAULT_TZ) {
     month: 'long',
     year: 'numeric',
   })
+}
+
+/** Day of the week for a date key: 0 Sunday … 6 Saturday. Calendar math, so the same in every time zone. */
+export function weekdayOfKey(dateKey) {
+  return new Date(dateKey + 'T12:00:00Z').getUTCDay()
+}
+
+/** Monday-to-Sunday keys of the week holding the given date key. */
+export function mondayWeekKeys(dateKey) {
+  const back = (weekdayOfKey(dateKey) + 6) % 7
+  const monday = getDateKeyOffset(dateKey, back)
+  return Array.from({ length: 7 }, (_, i) => addDaysToDateKey(monday, i))
 }

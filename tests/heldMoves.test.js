@@ -1,0 +1,165 @@
+// Intent: moves held back until a GP or physio clears them never reach a suggestion — the built-in
+// library, an AI-made library ("Update workout suggestions") or the AI prompt and reply.
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { EXERCISES_BASELINE } from '../src/data/exercises.js'
+import { getHeldGroupIds, filterSuggestionText, filterLibrary } from '../src/data/heldMoves.js'
+import { getWorkoutFromLibrary, nextSessionType, formatWorkoutForDisplay } from '../src/utils/workoutFromLibrary.js'
+import { buildExerciseSuggestionPrompt, buildUserPrompt } from '../src/services/ai.js'
+import { AI_LIBRARY, HELD_NAMES as AI_HELD_NAMES } from './fixtures/aiLibrary.js'
+
+// Typed from the approved plan: 25 of the 75 built-in moves are held.
+const BASELINE_HELD = {
+  push: ['Seated shoulder press (4 kg KB)', 'Kettlebell overhead press (4–6 kg)', 'Kettlebell push press (6 kg)', 'Pike push-up'],
+  pull: [
+    'Band row (seated or standing)', 'Band pull-down', 'Face pull (band)', 'Inverted row (under table/bar)', 'Kettlebell row (4–6 kg)',
+    'Kettlebell high pull', 'Band pull-apart', 'Pull-up progression (band-assisted or negative)', 'Single-arm KB row (strict)',
+    'Kettlebell renegade row', 'Chin-up or neutral grip', 'Inverted row (feet elevated)',
+  ],
+  legs: ['Kettlebell swing (4–6 kg)', 'Kettlebell swing (higher power)'],
+  cardio: [
+    'Kettlebell swings (continuous, 4–6 kg)', 'Swing + rest intervals', 'KB swing circuit (swing, rest, repeat)',
+    'Step-up + press (compound)', 'Moving lunges + swing', 'EMOM swings',
+  ],
+  mobility: ['Dead hang (optional)'],
+}
+const ALL_BASELINE_HELD = Object.values(BASELINE_HELD).flat()
+const SESSIONS = ['Push', 'Pull', 'Legs', 'Mobility', 'Cardio']
+const GOALS = ['Bronze', 'Gold', 'Platinum']
+const NOTHING_CLEARED = getHeldGroupIds({})
+
+function dayKeys(count) {
+  return Array.from({ length: count }, (_, i) => new Date(Date.UTC(2026, 11, 1 + i)).toISOString().slice(0, 10))
+}
+
+function namesIn(result) {
+  return ['bronze', 'gold', 'platinum'].flatMap((t) => result[t].map((e) => e.name))
+}
+
+test('with nothing cleared, every group is held', () => {
+  assert.deepEqual(NOTHING_CLEARED, ['overhead', 'pulling', 'hernia', 'dead-hang'])
+})
+
+test('a switch without who and when does not clear a group', () => {
+  assert.ok(getHeldGroupIds({ pulling: { by: '', on: '2026-12-01' } }).includes('pulling'))
+  assert.ok(getHeldGroupIds({ pulling: { by: 'Physio', on: '' } }).includes('pulling'))
+  assert.ok(!getHeldGroupIds({ pulling: { by: 'Physio', on: '2026-12-01' } }).includes('pulling'))
+})
+
+test('25 of the 75 built-in moves are held, split push 4, pull 12, legs 2, cardio 6, mobility 1', () => {
+  const filtered = filterLibrary(EXERCISES_BASELINE, NOTHING_CLEARED)
+  let total = 0
+  for (const [session, heldNames] of Object.entries(BASELINE_HELD)) {
+    const before = ['bronze', 'gold', 'platinum'].flatMap((t) => EXERCISES_BASELINE[session][t].map((e) => e.name))
+    const after = ['bronze', 'gold', 'platinum'].flatMap((t) => filtered[session][t].map((e) => e.name))
+    total += before.length
+    assert.deepEqual(before.filter((n) => !after.includes(n)).sort(), [...heldNames].sort(), session)
+  }
+  assert.equal(total, 75)
+  assert.equal(ALL_BASELINE_HELD.length, 25)
+})
+
+for (const [label, library, heldNames] of [
+  ['built-in library', null, ALL_BASELINE_HELD],
+  ['AI-made library', AI_LIBRARY, AI_HELD_NAMES],
+]) {
+  test(`30 days of seeded suggestions from the ${label} hold back every held move, every session and tier`, () => {
+    const histories = [[], [{ tier: 'Gold' }, { tier: 'Platinum' }, { tier: 'Gold' }]]
+    let seen = 0
+    for (const date of dayKeys(30)) {
+      for (const session of SESSIONS) {
+        for (const goal of GOALS) {
+          for (const history of histories) {
+            const result = getWorkoutFromLibrary(session, 120, history, library, [], goal, date, 'none', null, NOTHING_CLEARED)
+            const names = namesIn(result)
+            seen += names.length
+            const leaked = names.filter((n) => heldNames.includes(n))
+            assert.deepEqual(leaked, [], `${session} ${goal} ${date}`)
+          }
+        }
+      }
+    }
+    assert.ok(seen > 0)
+  })
+}
+
+test('clearing pulling lets rows back into a Pull session', () => {
+  const cleared = getHeldGroupIds({ pulling: { by: 'Physio', on: '2026-12-01' } })
+  const names = dayKeys(30).flatMap((d) => namesIn(getWorkoutFromLibrary('Pull', 120, [], null, [], 'Platinum', d, 'none', null, cleared)))
+  assert.ok(names.some((n) => BASELINE_HELD.pull.includes(n)))
+})
+
+test('while pulling is held the rotation skips Pull; once cleared it comes back', () => {
+  assert.equal(nextSessionType('Push', NOTHING_CLEARED), 'Legs')
+  assert.equal(nextSessionType('Push', []), 'Pull')
+})
+
+test('every suggestion carries the circuit rules', () => {
+  const text = formatWorkoutForDisplay(getWorkoutFromLibrary('Legs', 120, [], null, [], 'Gold', '2026-12-01', 'none', null, NOTHING_CLEARED))
+  assert.match(text, /Breathe out on the effort/)
+  assert.match(text, /two reps left/)
+})
+
+test('the AI prompt names every held group and the circuit rules', () => {
+  const prompt = buildExerciseSuggestionPrompt({ workoutType: 'Legs', heldGroupIds: NOTHING_CLEARED })
+  for (const label of ['Overhead pressing', 'Pulling work', 'Hernia list', 'Dead hang']) assert.ok(prompt.includes(label), label)
+  assert.match(prompt, /Never suggest these/)
+  assert.match(prompt, /Breathe out on the effort/)
+  const cleared = buildExerciseSuggestionPrompt({ workoutType: 'Legs', heldGroupIds: [] })
+  assert.doesNotMatch(cleared, /Never suggest these/)
+})
+
+test('lines of an AI reply that name a held move are left out', () => {
+  const reply = [
+    'Warm-up: march in place, swing your arms, 3 min.',
+    '1. Goblet squat, 3 x 10',
+    '2. Kettlebell swings, 3 x 15',
+    '3. Plank hold, 3 x 30 s',
+    '4. Glute bridge, 3 x 12',
+    'Avoid holding your breath; breathe out as you lift.',
+    'Try not to hold your breath.',
+    'Breathe out; avoid breath-holding and the Valsalva manoeuvre.',
+    'Brace and hold your breath at the top.',
+    'No rest between sets; hold your breath through each rep.',
+    'No pain? Use the Valsalva on the last rep.',
+    'Cool-down: calf stretch.',
+  ].join('\n')
+  const { text, removed } = filterSuggestionText(reply, NOTHING_CLEARED)
+  assert.equal(removed, 5)
+  assert.match(text, /Avoid holding your breath/)
+  assert.match(text, /Try not to hold your breath/)
+  assert.match(text, /avoid breath-holding and the Valsalva/)
+  assert.doesNotMatch(text, /Brace and hold your breath/)
+  assert.doesNotMatch(text, /hold your breath through each rep/)
+  assert.doesNotMatch(text, /Use the Valsalva/)
+  assert.match(text, /march in place, swing your arms/)
+  assert.match(text, /Goblet squat/)
+  assert.match(text, /Glute bridge/)
+  assert.doesNotMatch(text, /Kettlebell swings/)
+  assert.doesNotMatch(text, /Plank hold/)
+})
+
+test('every move in the AI-made library outside the held list stays, a breathing reminder included', () => {
+  const filtered = filterLibrary(AI_LIBRARY, NOTHING_CLEARED)
+  const all = Object.values(AI_LIBRARY).flatMap((tiers) => Object.values(tiers).flat().map((e) => e.name))
+  const kept = Object.values(filtered).flatMap((tiers) => Object.values(tiers).flat().map((e) => e.name))
+  assert.deepEqual(kept.sort(), all.filter((n) => !AI_HELD_NAMES.includes(n)).sort())
+  assert.ok(kept.includes('Chair squat'))
+})
+
+// The Weight page's AI insights ask for Bronze to Platinum options too.
+test('the AI insights prompt names the held groups while they are held', () => {
+  assert.match(buildUserPrompt([], [], null, '', NOTHING_CLEARED), /Never suggest these/)
+  assert.doesNotMatch(buildUserPrompt([], [], null, '', []), /Never suggest these/)
+})
+
+// A profile can say these holds don't apply to it; every other profile stays held.
+test('a profile whose holds do not apply gets the full Pull library; one without the choice stays held', () => {
+  const notMine = getHeldGroupIds({ holdsDontApply: { on: '2026-12-08' } })
+  assert.deepEqual(notMine, [])
+  const pull = (held) => new Set(dayKeys(30).flatMap((d) => GOALS.flatMap((g) => namesIn(getWorkoutFromLibrary('Pull', 120, [], null, [], g, d, 'none', null, held)))))
+  const full = pull(notMine)
+  assert.ok(BASELINE_HELD.pull.some((n) => full.has(n)))
+  assert.ok(![...pull(NOTHING_CLEARED)].some((n) => BASELINE_HELD.pull.includes(n)))
+  assert.deepEqual(getHeldGroupIds({ holdsDontApply: { on: '' } }), NOTHING_CLEARED)
+})

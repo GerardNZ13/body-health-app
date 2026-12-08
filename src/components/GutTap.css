@@ -1,0 +1,78 @@
+.gut-tap {
+  display: grid;
+  gap: 0.5rem;
+}
+.gut-tap-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.gut-tap-label {
+  min-width: 5rem;
+}
+.gut-tap-options {
+  display: flex;
+  gap: 0.35rem;
+}
+.gut-tap-btn {
+  border: 1px solid var(--border, #2c2f36);
+  background: transparent;
+  color: inherit;
+  border-radius: 999px;
+  padding: 0.3rem 0.8rem;
+  font: inherit;
+  cursor: pointer;
+  min-width: 3.6rem;
+}
+.gut-tap-btn.active {
+  background: var(--accent, #3b82f6);
+  border-color: var(--accent, #3b82f6);
+  color: #fff;
+}
+.gut-week {
+  margin-top: 0.75rem;
+  overflow-x: auto;
+}
+.gut-week-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+.gut-week-table th,
+.gut-week-table td {
+  padding: 0.3rem 0.4rem;
+  text-align: left;
+  border-bottom: 1px solid var(--border, #2c2f36);
+  white-space: nowrap;
+}
+.gut-week-table thead th {
+  font-weight: 600;
+}
+.gut-week-table th[scope='row'] {
+  font-weight: normal;
+}
+.gut-level-lots {
+  font-weight: 600;
+}
+.food-tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-left: 0.4rem;
+}
+.food-tag-chip {
+  border: 1px solid var(--border, #2c2f36);
+  background: transparent;
+  color: inherit;
+  opacity: 0.55;
+  border-radius: 999px;
+  padding: 0.05rem 0.5rem;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+.food-tag-chip.on {
+  opacity: 1;
+  border-color: var(--accent, #3b82f6);
+}

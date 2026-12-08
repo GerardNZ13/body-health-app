@@ -1,14 +1,17 @@
 import React, { useState, useCallback } from 'react'
 import { useHealth } from '../store/HealthContext'
 import { useDateUtils } from '../hooks/useDateUtils'
-import { getWorkoutFromLibrary, formatWorkoutForDisplay, deriveEffectiveTier } from '../utils/workoutFromLibrary'
+import { getWorkoutFromLibrary, formatWorkoutForDisplay, deriveEffectiveTier, nextSessionType, SESSION_TYPES } from '../utils/workoutFromLibrary'
+import { getHeldGroupIds, filterWorkoutResult, filterSuggestionText } from '../data/heldMoves'
+import { clotCheckState, suggestionBlockedByClotCheck } from '../utils/clotCheck'
 import { getWorkLevel, getWorkLevelScale, getSuggestFullRestDay } from '../utils/workLevel'
 import { fetchExerciseSuggestion } from '../services/ai'
 import PageFooter from '../components/PageFooter'
 import BodyCheckIn from '../components/BodyCheckIn'
+import ClotCheck from '../components/ClotCheck'
 import './Exercise.css'
 
-const WORKOUT_TYPES = ['Push', 'Pull', 'Legs', 'Mobility', 'Cardio']
+const WORKOUT_TYPES = SESSION_TYPES
 const TIERS = ['Bronze', 'Gold', 'Platinum']
 
 export default function Exercise() {
@@ -27,6 +30,8 @@ export default function Exercise() {
     setExerciseSuggestion,
     setLastWorkoutResult,
     setBodyCheckIn,
+    setClotCheck,
+    moveClearances,
     aiApiKey,
     aiProvider,
   } = useHealth()
@@ -53,8 +58,15 @@ export default function Exercise() {
   const [workoutTier, setWorkoutTier] = useState('Gold')
   const [workoutNote, setWorkoutNote] = useState('')
   const [workoutDurationMins, setWorkoutDurationMins] = useState('')
-  const [suggestionType, setSuggestionType] = useState('Push')
+  const heldGroupIds = getHeldGroupIds(moveClearances)
+  const pullingHeld = heldGroupIds.includes('pulling')
+  const workoutLogsOnly = exerciseLogs.filter((l) => l.workoutType && l.workoutType !== 'Rest')
+  const lastLogged = workoutLogsOnly.slice(-1)[0]
+  const nextSuggested = nextSessionType(lastLogged?.workoutType, heldGroupIds)
+  const [suggestionType, setSuggestionType] = useState(nextSuggested)
   const [suggestionLoading, setSuggestionLoading] = useState(false)
+  // Session type of a library suggestion made on this visit; while the leg check is open only those for non-leg sessions show.
+  const [libraryShownFor, setLibraryShownFor] = useState(null)
   const [suggestionError, setSuggestionError] = useState('')
   const [quickLogChecked, setQuickLogChecked] = useState({})
   const [quickLogSets, setQuickLogSets] = useState({})
@@ -63,11 +75,6 @@ export default function Exercise() {
   const [showWorkoutSuggestion, setShowWorkoutSuggestion] = useState(false)
   const [workoutHistoryOpen, setWorkoutHistoryOpen] = useState(false)
 
-  const workoutLogsOnly = exerciseLogs.filter((l) => l.workoutType && l.workoutType !== 'Rest')
-  const lastLogged = workoutLogsOnly.slice(-1)[0]
-  const nextSuggested = lastLogged
-    ? WORKOUT_TYPES[(WORKOUT_TYPES.indexOf(lastLogged.workoutType) + 1) % WORKOUT_TYPES.length]
-    : 'Push'
 
   const recentTierLogs = workoutLogsOnly.slice(-10)
 
@@ -89,10 +96,24 @@ export default function Exercise() {
     movementHoursDaily: movementHoursGoal,
   })
 
-  const todayBodyCheckIn = bodyCheckIns?.find((c) => c.date === todayKey)?.regions ?? {}
+  const todayCheckInEntry = bodyCheckIns?.find((c) => c.date === todayKey)
+  const todayBodyCheckIn = todayCheckInEntry?.regions ?? {}
+  const clotState = clotCheckState(todayCheckInEntry)
+  const libraryBlocked = suggestionBlockedByClotCheck(clotState, suggestionType)
+  const aiBlocked = suggestionBlockedByClotCheck(clotState, suggestionType, true)
+  const clotOpen = clotState === 'ask' || clotState === 'urgent'
+  const suggestionAllowed = !clotOpen || (libraryShownFor != null && !suggestionBlockedByClotCheck(clotState, libraryShownFor))
+  const shownSuggestion = exerciseSuggestion && suggestionAllowed ? filterSuggestionText(exerciseSuggestion, heldGroupIds).text : null
+  const shownWorkoutResult = lastWorkoutResult && !suggestionBlockedByClotCheck(clotState, lastWorkoutResult.sessionType)
+    ? filterWorkoutResult(lastWorkoutResult, heldGroupIds)
+    : null
 
   const getWorkoutFromLibraryClick = useCallback(() => {
     setSuggestionError('')
+    if (libraryBlocked) {
+      setSuggestionError('Answer the leg check above first.')
+      return
+    }
     const workout = getWorkoutFromLibrary(
       suggestionType,
       latestWeight,
@@ -102,20 +123,26 @@ export default function Exercise() {
       personalDetails?.goalExerciseLevel || null,
       todayKey,
       workLevelScale,
-      todayBodyCheckIn
+      todayBodyCheckIn,
+      heldGroupIds
     )
     let text = formatWorkoutForDisplay(workout)
     if (workoutMinsGoal > 0) text += `\n\nTarget: complete within your daily workout time goal (${workoutMinsGoal} min).`
     setExerciseSuggestion(text)
+    setLibraryShownFor(suggestionType)
     setLastWorkoutResult({ ...workout, sessionType: suggestionType })
     setQuickLogChecked({})
     setQuickLogSets({})
-  }, [suggestionType, latestWeight, recentTierLogs, customExerciseLibrary, userEquipment, personalDetails?.goalExerciseLevel, todayKey, workLevelScale, workoutMinsGoal, todayBodyCheckIn, setExerciseSuggestion, setLastWorkoutResult])
+  }, [suggestionType, latestWeight, recentTierLogs, customExerciseLibrary, userEquipment, personalDetails?.goalExerciseLevel, todayKey, workLevelScale, workoutMinsGoal, todayBodyCheckIn, heldGroupIds, libraryBlocked, setExerciseSuggestion, setLastWorkoutResult])
 
   const getWorkoutFromAi = useCallback(async () => {
     const key = aiApiKey || (typeof localStorage !== 'undefined' ? localStorage.getItem('body-health-app-data-apikey') : null)
     if (!key) {
       setSuggestionError('Add and save an API key on Weight & Body first.')
+      return
+    }
+    if (aiBlocked) {
+      setSuggestionError(clotState === 'urgent' ? 'AI suggestions are off today: please get your leg checked.' : 'Answer the leg check above first.')
       return
     }
     setSuggestionError('')
@@ -130,14 +157,16 @@ export default function Exercise() {
         bodyCheckIn: todayBodyCheckIn,
         coachNotes: personalDetails?.coachNotes || '',
         userEquipment,
+        heldGroupIds,
       })
       setExerciseSuggestion(text)
+      setLibraryShownFor(null)
     } catch (err) {
       setSuggestionError(err.message || 'Failed to get suggestion.')
     } finally {
       setSuggestionLoading(false)
     }
-  }, [aiApiKey, aiProvider, suggestionType, weight, exerciseLogs, todayLog?.steps, workLevel, todayBodyCheckIn, personalDetails?.coachNotes, userEquipment, setExerciseSuggestion])
+  }, [aiApiKey, aiProvider, suggestionType, weight, exerciseLogs, todayLog?.steps, workLevel, todayBodyCheckIn, personalDetails?.coachNotes, userEquipment, heldGroupIds, aiBlocked, clotState, setExerciseSuggestion])
 
   const handleLogSteps = (e) => {
     e.preventDefault()
@@ -179,10 +208,10 @@ export default function Exercise() {
 
   const handleQuickLog = (e) => {
     e.preventDefault()
-    if (!lastWorkoutResult?.sessionType) return
+    if (!shownWorkoutResult?.sessionType) return
     const exercisesDone = []
     TIERS.forEach((tier) => {
-      const list = lastWorkoutResult[tier.toLowerCase()] || []
+      const list = shownWorkoutResult[tier.toLowerCase()] || []
       list.forEach((ex) => {
         const key = `${tier}-${ex.name}`
         if (quickLogChecked[key]) {
@@ -192,12 +221,12 @@ export default function Exercise() {
       })
     })
     const effectiveTier = deriveEffectiveTier(exercisesDone) || workoutTier
-    const newRotation = [...(exerciseGoals.pplRotation || []), { date: todayKey, type: lastWorkoutResult.sessionType }]
+    const newRotation = [...(exerciseGoals.pplRotation || []), { date: todayKey, type: shownWorkoutResult.sessionType }]
     setGoals({ pplRotation: newRotation })
     const mins = quickLogDurationMins.trim() ? parseInt(quickLogDurationMins, 10) : undefined
     const payload = {
       date: todayKey,
-      workoutType: lastWorkoutResult.sessionType,
+      workoutType: shownWorkoutResult.sessionType,
       tier: effectiveTier,
       exercisesDone: exercisesDone.length ? exercisesDone : undefined,
       workoutNote: exercisesDone.length ? `Quick log: ${exercisesDone.map((d) => `${d.tier} ${d.exerciseName}${d.sets ? ` ${d.sets} sets` : ''}`).join('; ')}` : undefined,
@@ -306,6 +335,7 @@ export default function Exercise() {
                 setBodyCheckIn={setBodyCheckIn}
                 noRingsAbove={!hasAnyRingGoal}
               />
+              <ClotCheck state={clotState} onAnswer={(answer) => setClotCheck(todayKey, answer)} />
               <p className="body-check-in-next">
                 <button type="button" className="btn" onClick={() => setShowWorkoutSuggestion(true)}>
                   Done — show workout suggestion
@@ -324,6 +354,7 @@ export default function Exercise() {
                 ← How&apos;s the body
               </button>
               <h3>Today&apos;s workout suggestion</h3>
+              <ClotCheck state={clotState} onAnswer={(answer) => setClotCheck(todayKey, answer)} />
               {fullRestSuggestion.suggest && (
                 <div className="work-level-banner full-rest-banner" role="status">
                   <span className="work-level-label">Suggested full rest day</span>
@@ -350,20 +381,23 @@ export default function Exercise() {
             <div className="suggestion-controls">
               <select value={suggestionType} onChange={(e) => setSuggestionType(e.target.value)} className="workout-select">
                 {WORKOUT_TYPES.map((t) => (
-                  <option key={t} value={t}>{t}</option>
+                  <option key={t} value={t}>{t === 'Pull' && pullingHeld ? 'Pull (curls only)' : t}</option>
                 ))}
               </select>
-              <button type="button" className="btn" onClick={getWorkoutFromLibraryClick}>
+              <button type="button" className="btn" onClick={getWorkoutFromLibraryClick} disabled={libraryBlocked}>
                 Get workout
               </button>
-              <button type="button" className="btn btn-ghost" onClick={getWorkoutFromAi} disabled={suggestionLoading}>
+              <button type="button" className="btn btn-ghost" onClick={getWorkoutFromAi} disabled={suggestionLoading || aiBlocked}>
                 {suggestionLoading ? 'Getting AI…' : 'Get AI suggestion'}
               </button>
             </div>
             {suggestionError && <p className="small snapshot-red">{suggestionError}</p>}
-            {exerciseSuggestion && (
+            {pullingHeld && suggestionType === 'Pull' && (
+              <p className="muted small">Pulling work is held until a GP or physio clears it, so Pull shows curls only and the rotation skips it.</p>
+            )}
+            {shownSuggestion && (
               <div className="suggestion-box">
-                {exerciseSuggestion}
+                {shownSuggestion}
               </div>
             )}
             <p className="pivot-trigger muted small">
@@ -385,9 +419,9 @@ export default function Exercise() {
             </button>
             <h3>Log workout</h3>
             <p className="muted small">Record what you did and which tier so future suggestions can progress you.</p>
-            {lastWorkoutResult?.sessionType && (
+            {shownWorkoutResult?.sessionType && (
               <div className="quick-log-box">
-                <h4>Quick log from today&apos;s suggestion ({lastWorkoutResult.sessionType})</h4>
+                <h4>Quick log from today&apos;s suggestion ({shownWorkoutResult.sessionType})</h4>
                 <p className="muted small">Tick what you did and sets; we&apos;ll infer your tier for future suggestions. Add duration to fill the Workout time ring.</p>
                 <form onSubmit={handleQuickLog} className="quick-log-form">
                   <div className="quick-log-duration">
@@ -395,7 +429,7 @@ export default function Exercise() {
                     <input type="number" min="0" value={quickLogDurationMins} onChange={(e) => setQuickLogDurationMins(e.target.value)} placeholder={String(workoutMinsGoal)} />
                   </div>
                   {TIERS.map((tier) => {
-                    const list = lastWorkoutResult[tier.toLowerCase()] || []
+                    const list = shownWorkoutResult[tier.toLowerCase()] || []
                     if (list.length === 0) return null
                     return (
                       <div key={tier} className="quick-log-tier">

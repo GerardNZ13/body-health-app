@@ -35,7 +35,7 @@ export function getHolisticInsight(opts) {
   const items = []
   let hasData = false
 
-  // —— Weight (trend = sliding window from first to last logged weigh-in) ——
+  // —— Weight (trend = 4-Sunday average of Sunday weigh-ins; callers pass nothing from midweek) ——
   if (currentWeight != null && weightRateKgPerWeek != null) {
     hasData = true
     const interpretation = rateInterpretation(weightRateKgPerWeek)
@@ -43,7 +43,7 @@ export function getHolisticInsight(opts) {
       items.push({
         id: 'weight-trend',
         label: 'Weight trend',
-        timeframe: 'From your last weigh-ins (sliding)',
+        timeframe: 'Sunday weigh-ins, 4-Sunday average',
         message: interpretation,
       })
     }
@@ -68,7 +68,7 @@ export function getHolisticInsight(opts) {
       id: 'weight-trend',
       label: 'Weight trend',
       timeframe: 'Need more data',
-      message: "Weight's logged; add another entry in a few days to see your trend.",
+      message: "Weight's logged. Next Sunday's weigh-in starts your trend.",
     })
   }
 

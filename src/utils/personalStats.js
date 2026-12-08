@@ -47,25 +47,9 @@ export function rateInterpretation(rateKgPerWeek) {
   const r = rateKgPerWeek
   if (r < -1) return 'That’s on the fast side—look after your protein and recovery so your body keeps up.'
   if (r <= -0.5) return 'That’s the sweet spot: sustainable and good for holding onto muscle.'
-  if (r <= -0.25) return 'Slower loss is still progress. A bit more movement or a small cut can nudge it up if you want.'
-  if (r <= 0.1) return 'Holding steady. A small deficit or more steps could get things moving again.'
-  return 'Creeping up a bit—a small cut or extra steps usually turns it around.'
-}
-
-/**
- * Average rate of weight change (kg per week) from weight log over a period.
- * @param {Array<{date, value}>} weightRows - sorted by date
- * @returns { number | null } kg per week (negative = loss)
- */
-export function averageRateKgPerWeek(weightRows) {
-  if (!Array.isArray(weightRows) || weightRows.length < 2) return null
-  const first = weightRows[0]
-  const last = weightRows[weightRows.length - 1]
-  const deltaKg = last.value - first.value
-  const days = (new Date(last.date) - new Date(first.date)) / (1000 * 60 * 60 * 24)
-  if (days <= 0) return null
-  const weeks = days / 7
-  return deltaKg / weeks
+  if (r <= -0.25) return 'Slower loss is still progress. Adding a walk, more veg or a protein-first meal can help it along.'
+  if (r <= 0.1) return 'Holding steady. Adding steps, veg and water is a good next step; no need to cut back.'
+  return 'Creeping up a bit. Adding a short walk, protein and veg at each meal, and water usually helps.'
 }
 
 /**

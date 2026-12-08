@@ -5,6 +5,8 @@
 import { COACH_SYSTEM_PROMPT } from '../config/coachContext.js'
 import { BODY_REGIONS, FEELING_OPTIONS } from '../data/bodyRegions.js'
 import { formatBodyCheckInForPrompt } from '../utils/bodyAdaptation.js'
+import { heldMovesPromptBlock, filterSuggestionText, filterLibrary } from '../data/heldMoves.js'
+import { CIRCUIT_RULES } from '../utils/workoutFromLibrary.js'
 
 /**
  * Model names in one place. Google shut gemini-2.0-flash-lite down on 1 June 2026;
@@ -72,7 +74,7 @@ async function callProvider(provider, apiKey, { system, user, maxTokens, tempera
   throw new Error(`Unknown provider: ${provider}`)
 }
 
-function buildUserPrompt(weight = [], measurements = [], personalDetails = null, coachNotes = '') {
+export function buildUserPrompt(weight = [], measurements = [], personalDetails = null, coachNotes = '', heldGroupIds = []) {
   const recentWeight = weight.slice(-30).map((w) => `${w.date}: ${w.value} kg${w.phase ? ` [${w.phase}]` : ''}${w.note ? ` (${w.note})` : ''}`).join('\n')
   const recentMeas = measurements.slice(-50).map((m) => `${m.date} ${m.name}: ${m.value} ${m.unit}`).join('\n')
   let profileBlock = ''
@@ -85,7 +87,7 @@ function buildUserPrompt(weight = [], measurements = [], personalDetails = null,
     if (personalDetails.goalExerciseLevel) parts.push(`goal exercise level ${personalDetails.goalExerciseLevel}`)
     profileBlock = `\nUser profile: ${parts.join(', ')}.\n`
   }
-  return `Here is the user's current data. Using your coach persona and the rules you were given, respond with Bronze / Gold / Platinum+ options. Consider energy, leg load (steps/soreness), and progress toward their goals. Use ONLY this data; do not invent numbers.${profileBlock}${coachNotesBlock(coachNotes)}
+  return `Here is the user's current data. Using your coach persona and the rules you were given, respond with Bronze / Gold / Platinum+ options. Consider energy, leg load (steps/soreness), and progress toward their goals. Use ONLY this data; do not invent numbers.${profileBlock}${coachNotesBlock(coachNotes)}${heldMovesPromptBlock(heldGroupIds)}
 
 Weight history (Log 1 – most recent last):
 ${recentWeight || 'No weight data yet.'}
@@ -98,18 +100,18 @@ ${recentMeas || 'No measurement data yet.'}`
  * coachNotes is the user's "About me, for the coach" text. Pass it only when the user
  * pressed an AI button, never on automatic runs.
  */
-export async function fetchAiInsights(provider, apiKey, { weight = [], measurements = [], personalDetails = null, coachNotes = '' }) {
+export async function fetchAiInsights(provider, apiKey, { weight = [], measurements = [], personalDetails = null, coachNotes = '', heldGroupIds = [] }) {
   if (!apiKey) throw new Error('API key required.')
   const text = await callProvider(provider, apiKey, {
     system: COACH_SYSTEM_PROMPT,
-    user: buildUserPrompt(weight, measurements, personalDetails, coachNotes),
+    user: buildUserPrompt(weight, measurements, personalDetails, coachNotes, heldGroupIds),
     maxTokens: 700,
   })
-  return text || 'No response.'
+  return filterSuggestionText(text || 'No response.', heldGroupIds).text
 }
 
 /** Build user prompt for workout suggestion (Exercise page). Uses weight + workout type + recent tier history + work level + optional body check-in. */
-function buildExercisePrompt(workoutType, currentWeightKg, exerciseLogs = [], stepsToday, workLevel = null, bodyCheckInSummary = null, coachNotes = '', userEquipment = []) {
+function buildExercisePrompt(workoutType, currentWeightKg, exerciseLogs = [], stepsToday, workLevel = null, bodyCheckInSummary = null, coachNotes = '', userEquipment = [], heldGroupIds = []) {
   const recentWithTier = exerciseLogs
     .filter((l) => l.workoutType)
     .slice(-10)
@@ -129,19 +131,27 @@ Today's steps so far: ${stepsToday != null ? stepsToday : 'not logged'}
 ${workLevelLine}${bodyLine}
 Recent sessions (type and tier they did):
 ${recentWithTier || 'No recent workout logs with tier yet.'}
-${coachNotesBlock(coachNotes)}
-Respond with a concrete workout in Bronze / Gold / Platinum+ format. For each tier, list specific exercises appropriate for their current weight (e.g. wall push-up vs knee vs full push-up for Push day). ${userEquipment?.length ? `Use only their equipment: ${userEquipment.join(', ')} (or bodyweight).` : 'Assume bodyweight only unless they say otherwise.'} If they have been doing mostly Gold lately, include a clear progression so Platinum becomes the next target. End with one gentle mobility cool-down. Plain text only, no markdown.`
+${coachNotesBlock(coachNotes)}${heldMovesPromptBlock(heldGroupIds)}
+Respond with a concrete workout in Bronze / Gold / Platinum+ format. For each tier, list specific exercises appropriate for their current weight (e.g. wall push-up vs knee vs full push-up for Push day). ${userEquipment?.length ? `Use only their equipment: ${userEquipment.join(', ')} (or bodyweight).` : 'Assume bodyweight only unless they say otherwise.'} If they have been doing mostly Gold lately, include a clear progression so Platinum becomes the next target. Include these circuit rules: ${CIRCUIT_RULES} End with one gentle mobility cool-down. Plain text only, no markdown.`
 }
 
-/** Workout suggestion for the Exercise page. Pass coachNotes only from a button press. */
-export async function fetchExerciseSuggestion(provider, apiKey, { workoutType, weight = [], exerciseLogs = [], stepsToday, workLevel = null, bodyCheckIn = null, coachNotes = '', userEquipment = [] }) {
+/**
+ * Workout suggestion for the Exercise page. Pass coachNotes only from a button press.
+ * Held move groups go into the prompt, and any reply line that still names one is removed.
+ */
+export async function fetchExerciseSuggestion(provider, apiKey, { workoutType, weight = [], exerciseLogs = [], stepsToday, workLevel = null, bodyCheckIn = null, coachNotes = '', userEquipment = [], heldGroupIds = [] }) {
+  const userPrompt = buildExerciseSuggestionPrompt({ workoutType, weight, exerciseLogs, stepsToday, workLevel, bodyCheckIn, coachNotes, userEquipment, heldGroupIds })
+  const text = await callProvider(provider, apiKey, { system: COACH_SYSTEM_PROMPT, user: userPrompt, maxTokens: 800 })
+  return filterSuggestionText(text || 'No response.', heldGroupIds).text
+}
+
+/** The user prompt fetchExerciseSuggestion sends; exported so the held-move rules can be checked without a network call. */
+export function buildExerciseSuggestionPrompt({ workoutType, weight = [], exerciseLogs = [], stepsToday, workLevel = null, bodyCheckIn = null, coachNotes = '', userEquipment = [], heldGroupIds = [] }) {
   const currentWeightKg = weight.length ? weight[weight.length - 1].value : null
   const bodyCheckInSummary = bodyCheckIn && typeof bodyCheckIn === 'object' && Object.keys(bodyCheckIn).length > 0
     ? formatBodyCheckInForPrompt(bodyCheckIn, BODY_REGIONS, FEELING_OPTIONS)
     : null
-  const userPrompt = buildExercisePrompt(workoutType, currentWeightKg, exerciseLogs, stepsToday, workLevel, bodyCheckInSummary, coachNotes, userEquipment)
-  const text = await callProvider(provider, apiKey, { system: COACH_SYSTEM_PROMPT, user: userPrompt, maxTokens: 800 })
-  return text || 'No response.'
+  return buildExercisePrompt(workoutType, currentWeightKg, exerciseLogs, stepsToday, workLevel, bodyCheckInSummary, coachNotes, userEquipment, heldGroupIds)
 }
 
 const LIBRARY_UPDATE_PROMPT = `You are building an exercise library for a holistic body coach app. Tiers are based on ability and readiness, not body weight: Bronze = building base/recovery/low energy, Gold = intermediate, Platinum = advanced. Include sets and reps for every exercise. Use 3 sets for strength/mobility/cardio wherever possible (consistent "3 set" constant across levels). Mark each exercise with "core": true (primary for the goal) or "core": false (additional builder).
@@ -172,11 +182,12 @@ function parseLibraryFromResponse(text) {
  * Call AI to generate/refresh the full exercise library. Returns parsed library or null.
  * @param {string[]} [userEquipment] - Equipment the user has; AI will favor exercises using these.
  */
-export async function fetchAndUpdateExerciseLibrary(provider, apiKey, userEquipment = []) {
+export async function fetchAndUpdateExerciseLibrary(provider, apiKey, userEquipment = [], heldGroupIds = []) {
   const equipmentLine = userEquipment?.length
     ? `\n\nUser's equipment (only suggest exercises that use these or bodyweight): ${userEquipment.join(', ')}.`
     : ''
-  const prompt = LIBRARY_UPDATE_PROMPT + equipmentLine
+  const prompt = LIBRARY_UPDATE_PROMPT + equipmentLine + heldMovesPromptBlock(heldGroupIds)
   const text = await callProvider(provider, apiKey, { system: COACH_SYSTEM_PROMPT, user: prompt, maxTokens: 2000, temperature: 0.4 })
-  return parseLibraryFromResponse(text)
+  // The library is filtered again whenever it is read, so a group held later is still kept out.
+  return filterLibrary(parseLibraryFromResponse(text), heldGroupIds)
 }

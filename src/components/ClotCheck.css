@@ -1,0 +1,33 @@
+.clot-check {
+  border-radius: 10px;
+  padding: 0.85rem 1rem;
+  margin: 0.75rem 0;
+  border: 1px solid var(--border, #2c2f36);
+}
+.clot-check h4 {
+  margin: 0 0 0.4rem;
+  font-size: 1rem;
+}
+.clot-check p {
+  margin: 0.35rem 0;
+}
+.clot-check ul {
+  margin: 0.25rem 0 0.6rem 1.1rem;
+  padding: 0;
+}
+.clot-check-ask {
+  border-color: #d97706;
+  background: rgba(217, 119, 6, 0.1);
+}
+.clot-check-urgent {
+  border-color: #dc2626;
+  background: rgba(220, 38, 38, 0.12);
+}
+.clot-check-clear {
+  background: rgba(34, 197, 94, 0.08);
+}
+.clot-check-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}

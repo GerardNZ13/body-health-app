@@ -1,4 +1,6 @@
 import React, { createContext, useContext, useReducer, useEffect, useCallback } from 'react'
+import { keptClotAnswer } from '../utils/clotCheck.js'
+import { withRestDay } from '../utils/somethingCounts.js'
 
 const STORAGE_KEY = 'body-health-app-data'
 const STORAGE_KEY_CURRENT = STORAGE_KEY + '-current'
@@ -77,8 +79,15 @@ const defaultState = {
   exerciseSuggestion: null,
   /** Custom exercise library from "Update workout suggestions" (AI). Same shape as exercises.js. Null = use baseline. */
   customExerciseLibrary: null,
-  /** Body check-ins: one per day. Each entry: { date: 'YYYY-MM-DD', regions: { [regionId]: 'none'|'sore'|'iffy'|'painful'|'weak' } } */
+  /** Body check-ins: one per day. Each entry: { date: 'YYYY-MM-DD', regions: { [regionId]: 'none'|'sore'|'iffy'|'painful'|'weak' }, clotCheck?: 'yes'|'no' } */
   bodyCheckIns: [],
+  /**
+   * GP or physio clearances per held move group: { [groupId]: { by, on } }. A group without both stays held.
+   * holdsDontApply: { on } means the person said the holds are not theirs, and nothing is held.
+   */
+  moveClearances: {},
+  /** Sunday check-ins: { date, did, weightKg?, bodyFatPct?, legs, back, gut, energy, win } */
+  weeklyCheckIns: [],
   /** Personal details: used for BMI, rate-of-loss, insights and AI. */
   personalDetails: {
     age: null,
@@ -86,12 +95,14 @@ const defaultState = {
     startingWeightKg: null,
     goalWeightKg: null,
     goalExerciseLevel: 'Gold', // Bronze | Gold | Platinum — activity level you want to be at
-    /** Desired weight loss rate when in deficit: Bronze 0–0.5, Gold 0.5–1, Platinum 1+ kg/week */
-    desiredLossRateTier: 'Gold',
     /** IANA timezone e.g. Pacific/Auckland; used for "today" and all date display. */
     timeZone: 'Pacific/Auckland',
     /** "About me, for the coach": free text kept on this device and in exports; sent to AI only on a button press. */
     coachNotes: '',
+    /** Calorie target set by a GP or dietitian: { kcal, by, on }. Null = no calorie target anywhere in the app. */
+    calorieTarget: null,
+    /** Name shown on the together tick, e.g. "Dad" or a friend's name. */
+    togetherWith: '',
   },
 }
 
@@ -106,6 +117,8 @@ function buildPersistPayload(state) {
     exerciseGoals: state.exerciseGoals,
     exerciseLogs: state.exerciseLogs,
     bodyCheckIns: state.bodyCheckIns || [],
+    moveClearances: state.moveClearances || {},
+    weeklyCheckIns: state.weeklyCheckIns || [],
     nutritionLogs: state.nutritionLogs,
     nutritionTargets: state.nutritionTargets,
     nutritionFavourites: state.nutritionFavourites,
@@ -163,6 +176,12 @@ function migrateParsedState(parsed) {
   if (!Array.isArray(migrated.bodyCheckIns)) {
     migrated.bodyCheckIns = []
   }
+  if (!migrated.moveClearances || typeof migrated.moveClearances !== 'object' || Array.isArray(migrated.moveClearances)) {
+    migrated.moveClearances = {}
+  }
+  if (!Array.isArray(migrated.weeklyCheckIns)) {
+    migrated.weeklyCheckIns = []
+  }
   return migrated
 }
 
@@ -190,24 +209,7 @@ function restoreFromLegacy(code) {
     const legacyProvider = localStorage.getItem(STORAGE_KEY + '-ai-provider')
     if (legacyKey) migrated.aiApiKey = legacyKey
     if (legacyProvider === 'openai' || legacyProvider === 'gemini') migrated.aiProvider = legacyProvider
-    const toSave = {
-      log1WeightCampaign: migrated.log1WeightCampaign,
-      log2MeasurementDelta: migrated.log2MeasurementDelta,
-      exerciseGoals: migrated.exerciseGoals,
-      exerciseLogs: migrated.exerciseLogs,
-      bodyCheckIns: migrated.bodyCheckIns || [],
-      nutritionLogs: migrated.nutritionLogs,
-      nutritionTargets: migrated.nutritionTargets,
-      nutritionFavourites: migrated.nutritionFavourites,
-      nutritionMealCombos: migrated.nutritionMealCombos || [],
-      exerciseSuggestion: migrated.exerciseSuggestion,
-      customExerciseLibrary: migrated.customExerciseLibrary,
-      lastWorkoutResult: migrated.lastWorkoutResult,
-      personalDetails: migrated.personalDetails,
-      aiApiKey: migrated.aiApiKey,
-      aiProvider: migrated.aiProvider,
-    }
-    localStorage.setItem(dataKey(code), JSON.stringify(toSave))
+    localStorage.setItem(dataKey(code), JSON.stringify(buildPersistPayload(migrated)))
     try {
       localStorage.removeItem(STORAGE_KEY)
     } catch (_) {}
@@ -412,9 +414,95 @@ function reducer(state, action) {
       return { ...state, lastWorkoutResult: action.payload }
     case 'SET_BODY_CHECK_IN': {
       const { date, regions } = action.payload
+      const existing = (state.bodyCheckIns || []).find((e) => e.date === date)
       const rest = (state.bodyCheckIns || []).filter((e) => e.date !== date)
-      const next = Object.keys(regions).length > 0 ? [...rest, { date, regions }] : rest
+      const kept = keptClotAnswer(existing, regions)
+      const keep = kept ? { clotCheck: kept } : {}
+      const next = Object.keys(regions).length > 0 || keep.clotCheck ? [...rest, { date, regions, ...keep }] : rest
       return { ...state, bodyCheckIns: next }
+    }
+    case 'SET_CLOT_CHECK': {
+      const { date, answer } = action.payload
+      const existing = (state.bodyCheckIns || []).find((e) => e.date === date)
+      const rest = (state.bodyCheckIns || []).filter((e) => e.date !== date)
+      return { ...state, bodyCheckIns: [...rest, { date, regions: existing?.regions || {}, clotCheck: answer }] }
+    }
+    case 'SET_MOVE_CLEARANCE': {
+      const { groupId, record } = action.payload
+      const next = { ...(state.moveClearances || {}) }
+      if (record) next[groupId] = record.by == null ? { on: record.on } : { by: record.by, on: record.on }
+      else delete next[groupId]
+      return { ...state, moveClearances: next }
+    }
+    case 'SET_DAY_GUT': {
+      const { date, gut } = action.payload
+      const existing = state.nutritionLogs.find((l) => l.date === date)
+      const merged = { ...(existing?.gut || {}), ...gut }
+      if (existing) {
+        return { ...state, nutritionLogs: state.nutritionLogs.map((l) => (l.date === date ? { ...l, gut: merged } : l)) }
+      }
+      return {
+        ...state,
+        nutritionLogs: [...state.nutritionLogs, { date, entries: [], gut: merged }].sort((a, b) => new Date(a.date) - new Date(b.date)),
+      }
+    }
+    case 'SET_ENTRY_TAGS': {
+      const { date, index, tags } = action.payload
+      return {
+        ...state,
+        nutritionLogs: state.nutritionLogs.map((l) =>
+          l.date === date ? { ...l, entries: l.entries.map((e, i) => (i === index ? { ...e, tags } : e)) } : l
+        ),
+      }
+    }
+    case 'ADD_MOVE': {
+      const { date, move } = action.payload
+      const existing = state.exerciseLogs.find((l) => l.date === date)
+      if (existing) {
+        return {
+          ...state,
+          exerciseLogs: state.exerciseLogs.map((l) => {
+            if (l.date !== date) return l
+            // Moving on a day planned as rest turns it into a moved day.
+            const { workoutType, ...withoutType } = l
+            const base = workoutType === 'Rest' ? withoutType : l
+            return { ...base, moves: [...(l.moves || []), move] }
+          }),
+        }
+      }
+      return {
+        ...state,
+        exerciseLogs: [...state.exerciseLogs, { date, moves: [move] }].sort((a, b) => new Date(a.date) - new Date(b.date)),
+      }
+    }
+    case 'REMOVE_MOVE': {
+      const { date, index } = action.payload
+      return {
+        ...state,
+        exerciseLogs: state.exerciseLogs.map((l) => (l.date === date ? { ...l, moves: (l.moves || []).filter((_, i) => i !== index) } : l)),
+      }
+    }
+    case 'SET_REST_DAY': {
+      const { date, rest } = action.payload
+      const exerciseLogs = withRestDay(state.exerciseLogs, date, rest)
+      return exerciseLogs === state.exerciseLogs ? state : { ...state, exerciseLogs }
+    }
+    case 'SET_WEEKLY_CHECK_IN': {
+      const entry = action.payload
+      const rest = (state.weeklyCheckIns || []).filter((c) => c.date !== entry.date)
+      return { ...state, weeklyCheckIns: [...rest, entry].sort((a, b) => new Date(a.date) - new Date(b.date)) }
+    }
+    case 'UPSERT_WEIGHT': {
+      // One weigh-in per date: edit and delete find entries by date.
+      const { date, value, phase } = action
+      const existing = state.log1WeightCampaign.find((e) => e.date === date)
+      const others = state.log1WeightCampaign.filter((e) => e.date !== date)
+      return {
+        ...state,
+        log1WeightCampaign: [...others, { date, value, note: existing?.note || '', phase: existing?.phase || phase || '' }].sort(
+          (a, b) => new Date(a.date) - new Date(b.date)
+        ),
+      }
     }
     case 'SET_PERSONAL_DETAILS':
       return { ...state, personalDetails: { ...state.personalDetails, ...action.payload } }
@@ -580,6 +668,33 @@ export function HealthProvider({ children }) {
   const setPersonalDetails = useCallback((payload) => {
     dispatch({ type: 'SET_PERSONAL_DETAILS', payload })
   }, [])
+  const setClotCheck = useCallback((date, answer) => {
+    dispatch({ type: 'SET_CLOT_CHECK', payload: { date, answer } })
+  }, [])
+  const setMoveClearance = useCallback((groupId, record) => {
+    dispatch({ type: 'SET_MOVE_CLEARANCE', payload: { groupId, record } })
+  }, [])
+  const setDayGut = useCallback((date, gut) => {
+    dispatch({ type: 'SET_DAY_GUT', payload: { date, gut } })
+  }, [])
+  const setEntryTags = useCallback((date, index, tags) => {
+    dispatch({ type: 'SET_ENTRY_TAGS', payload: { date, index, tags } })
+  }, [])
+  const addMove = useCallback((date, move) => {
+    dispatch({ type: 'ADD_MOVE', payload: { date, move } })
+  }, [])
+  const removeMove = useCallback((date, index) => {
+    dispatch({ type: 'REMOVE_MOVE', payload: { date, index } })
+  }, [])
+  const setRestDay = useCallback((date, rest) => {
+    dispatch({ type: 'SET_REST_DAY', payload: { date, rest } })
+  }, [])
+  const setWeeklyCheckIn = useCallback((entry) => {
+    dispatch({ type: 'SET_WEEKLY_CHECK_IN', payload: entry })
+  }, [])
+  const upsertWeight = useCallback((date, value, phase) => {
+    dispatch({ type: 'UPSERT_WEIGHT', date, value, phase })
+  }, [])
 
   const value = {
     ...state,
@@ -611,6 +726,15 @@ export function HealthProvider({ children }) {
     setLastWorkoutResult,
     setBodyCheckIn,
     setPersonalDetails,
+    setClotCheck,
+    setMoveClearance,
+    setDayGut,
+    setEntryTags,
+    addMove,
+    removeMove,
+    setRestDay,
+    setWeeklyCheckIn,
+    upsertWeight,
     createProfile,
     loadProfile,
     clearProfile,
