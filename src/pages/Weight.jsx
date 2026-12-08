@@ -660,7 +660,7 @@ export default function Weight() {
             {currentWeight != null ? (
               <>
                 <p className="summary-current"><strong>{currentWeight} kg</strong> <span className="muted">4-Sunday average</span></p>
-                <p className="trend-as-of muted small">Trends as of the Sunday of {trendReferenceDateFormatted}</p>
+                <p className="trend-as-of muted small">Trends as of {trendReferenceDateFormatted}</p>
                 <dl className="summary-trends">
                   <dt>7-day</dt>
                   <dd>{weightTrend7 != null ? `${weightTrend7.delta >= 0 ? '+' : ''}${weightTrend7.delta.toFixed(1)} kg` : '—'}</dd>
