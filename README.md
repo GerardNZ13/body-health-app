@@ -64,7 +64,7 @@ Then open DevTools (F12) → **Console** and **Network**. If you see "Loading…
 
 ## Android APK
 
-You can build the same app as an **Android APK** (runs in a WebView, same behaviour as the browser). See **[ANDROID_APK.md](ANDROID_APK.md)** for build and run steps. Requires Node, Android Studio, and `npm run cap:sync` then open `android-app` in Android Studio.
+You can build the same app as an **Android APK** (runs in a WebView, same behaviour as the browser). `npm run android:release` builds a signed release APK that later versions update in place; it needs JDK 17, the Android SDK and a signing key kept outside the project. See **[ANDROID_APK.md](ANDROID_APK.md)** for the build, signing, installing and moving data from an earlier debug APK.
 
 The web build also ships a web app manifest, so Chrome on Android can **Add to Home screen** and open it full screen.
 

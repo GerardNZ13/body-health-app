@@ -4,6 +4,14 @@ import './Changelog.css'
 
 const ENTRIES = [
   {
+    version: '1.5.1',
+    date: '2026-12',
+    items: [
+      'Android: a signed release app. Later versions install over the top and keep your data.',
+      'Android: Export all data opens the phone\'s save screen, so a backup can go to Downloads or Drive and move to another phone or to the release app.',
+    ],
+  },
+  {
     version: '1.5.0',
     date: '2026-12',
     items: [

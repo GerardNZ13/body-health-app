@@ -1,5 +1,24 @@
 apply plugin: 'com.android.application'
 
+// The app's version lives in package.json. Android installs an update over the top only when
+// its version code is not lower, so the code is derived from that version: 1.5.1 -> 10501.
+def appVersion = new groovy.json.JsonSlurper().parse(rootProject.file('../package.json')).version
+def versionParts = appVersion.tokenize('.-')
+def (versionMajor, versionMinor, versionPatch) = versionParts.take(3).collect { it as int }
+if (versionMinor > 99 || versionPatch > 99) {
+    throw new GradleException("package.json version ${appVersion}: minor and patch must stay below 100 for the Android version code")
+}
+
+// Release signing reads a properties file kept outside the project, so the key and its
+// password never enter the repository. BODY_HEALTH_SIGNING may name another file.
+// ANDROID_APK.md describes the file.
+def releaseSigningFile = file(System.getenv('BODY_HEALTH_SIGNING') ?: "${System.getProperty('user.home')}/.body-health-app/signing/release-signing.properties")
+def releaseSigning = new Properties()
+if (releaseSigningFile.isFile()) {
+    releaseSigningFile.withInputStream { releaseSigning.load(it) }
+}
+def hasReleaseSigning = ['storeFile', 'storePassword', 'keyAlias', 'keyPassword'].every { releaseSigning.getProperty(it) }
+
 android {
     namespace "com.bodyhealthapp.app"
     compileSdk rootProject.ext.compileSdkVersion
@@ -7,8 +26,8 @@ android {
         applicationId "com.bodyhealthapp.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode versionMajor * 10000 + versionMinor * 100 + versionPatch
+        versionName appVersion
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,11 +35,38 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        if (hasReleaseSigning) {
+            release {
+                // A relative storeFile is read from the properties file's own folder.
+                storeFile new File(releaseSigningFile.parentFile, releaseSigning.getProperty('storeFile'))
+                storePassword releaseSigning.getProperty('storePassword')
+                keyAlias releaseSigning.getProperty('keyAlias')
+                keyPassword releaseSigning.getProperty('keyPassword')
+            }
+        }
+    }
     buildTypes {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
         }
+    }
+}
+
+// Without the signing file, Gradle would quietly package an unsigned release that no phone
+// installs. Stop instead, unless Android Studio's Generate Signed Bundle / APK supplies a key.
+gradle.taskGraph.whenReady { graph ->
+    def packagesRelease = graph.allTasks.any {
+        it.project == project && it.name in ['packageRelease', 'packageReleaseBundle', 'signReleaseBundle']
+    }
+    if (packagesRelease && !hasReleaseSigning && !project.hasProperty('android.injected.signing.store.file')) {
+        throw new GradleException(
+            "Release builds need the signing file at ${releaseSigningFile} " +
+            "(or set BODY_HEALTH_SIGNING to its path). See ANDROID_APK.md, 'Signing a release APK'.")
     }
 }
 
