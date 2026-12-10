@@ -101,7 +101,8 @@ The app's version comes from `version` in `package.json` (shown in Android's app
 
 1. Send `app-release.apk` to the phone (email, a cloud drive or a USB cable) and open it.
 2. Android asks once to **allow installs from** the app that opened it (Files, Chrome, Gmail…). Every APK installed from outside Google Play gets this step, signed or not; only an app store install skips it.
-3. Later versions signed with the same key install over the top and keep the app's data.
+3. Google Play Protect may then show **App scan recommended**, because it has not seen this app before, and it can ask again for each new version. Choose **Scan app** (this sends the APK to Google to check), or **More details → Install without scanning**. **Don't install app** cancels the install.
+4. Later versions signed with the same key install over the top and keep the app's data.
 
 ## Moving from the earlier debug APK
 
