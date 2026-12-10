@@ -166,6 +166,9 @@ Rules:
 - sets = 3 wherever possible. reps = string: "8-12", "10", "20-30s hold", "2-5 min", "30s on", etc.
 - Equipment: what is needed (e.g. "4–6 kg KB", "Wall", "Band"). Description: one short line on how to do it or who it suits.`
 
+/** Reply cap for a library refresh; gpt-4o-mini allows up to 16,384 output tokens. */
+const LIBRARY_MAX_TOKENS = 8192
+
 function parseLibraryFromResponse(text) {
   if (!text || typeof text !== 'string') return null
   let raw = text.trim()
@@ -186,8 +189,14 @@ export async function fetchAndUpdateExerciseLibrary(provider, apiKey, userEquipm
   const equipmentLine = userEquipment?.length
     ? `\n\nUser's equipment (only suggest exercises that use these or bodyweight): ${userEquipment.join(', ')}.`
     : ''
-  const prompt = LIBRARY_UPDATE_PROMPT + equipmentLine + heldMovesPromptBlock(heldGroupIds)
-  const text = await callProvider(provider, apiKey, { system: COACH_SYSTEM_PROMPT, user: prompt, maxTokens: 2000, temperature: 0.4 })
+  // Get workout shows only curls in Pull while pulling is held, so a Pull section without curls would come out empty.
+  const pullLine = heldGroupIds.includes('pulling')
+    ? '\nWhile pulling work is held, the app shows only curls in Pull: fill "pull" with curl variations only (for example band, hammer or concentration curls), each with "curl" in its name.\n'
+    : ''
+  const prompt = LIBRARY_UPDATE_PROMPT + equipmentLine + heldMovesPromptBlock(heldGroupIds) + pullLine
+  // A whole library runs to thousands of tokens (the built-in one is about 12,000 characters of JSON);
+  // a reply cut off at the cap is half a JSON object and fails to parse.
+  const text = await callProvider(provider, apiKey, { system: COACH_SYSTEM_PROMPT, user: prompt, maxTokens: LIBRARY_MAX_TOKENS, temperature: 0.4 })
   // The library is filtered again whenever it is read, so a group held later is still kept out.
   return filterLibrary(parseLibraryFromResponse(text), heldGroupIds)
 }

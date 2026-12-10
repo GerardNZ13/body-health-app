@@ -4,6 +4,13 @@ import './Changelog.css'
 
 const ENTRIES = [
   {
+    version: '1.5.2',
+    date: '2026-12',
+    items: [
+      'Exercise: the Update workout suggestions button is back under Today\'s workout suggestion. It asks the AI for a fresh exercise library that fits your equipment and leaves held moves out; Get workout then uses it. The AI\'s reply now has room for a whole library. While pulling work is held, it asks for curls in Pull, and Pull lists curls only from any library.',
+    ],
+  },
+  {
     version: '1.5.1',
     date: '2026-12',
     items: [
