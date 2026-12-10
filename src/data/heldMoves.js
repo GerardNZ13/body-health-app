@@ -27,7 +27,7 @@ export const HOLD_GROUPS = [
   {
     id: 'pulling',
     label: 'Pulling work',
-    examples: 'rows, pull-downs, pull-ups, chin-ups, high pulls',
+    examples: 'rows, pull-downs, pull-ups, chin-ups, high pulls, pull-aparts, face pulls, band rear-delt flyes',
     // Real AI replies for a Pull day with pulling held described rows by their motion and never named
     // them ("pull your elbows back", "pulling back with your elbows", a doorframe lean where you "pull
     // your chest forward"). That motion is a row, loaded or not, so it is held too. They also named a

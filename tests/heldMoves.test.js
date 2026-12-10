@@ -120,6 +120,18 @@ test('the AI prompt names every held group and the circuit rules', () => {
   assert.doesNotMatch(cleared, /Never suggest these/)
 })
 
+// Chosen fix for Pull-day replies that kept writing pulling moves under new names: tell the AI what a
+// Pull session may hold while pulling is held, and name the moves those replies renamed.
+test('a Pull-day prompt with pulling held keeps the session to curls, shrugs, back extensions and posture holds', () => {
+  const pull = buildExerciseSuggestionPrompt({ workoutType: 'Pull', heldGroupIds: NOTHING_CLEARED })
+  assert.match(pull, /this Pull session uses only curls, shrugs, back extensions and posture holds/)
+  for (const move of ['pull-aparts', 'face pulls', 'band rear-delt flyes']) assert.match(pull, new RegExp(`- Pulling work: [^\\n]*${move}`), move)
+  const pullingCleared = buildExerciseSuggestionPrompt({ workoutType: 'Pull', heldGroupIds: ['overhead', 'hernia', 'dead-hang'] })
+  assert.doesNotMatch(pullingCleared, /uses only curls/)
+  const legs = buildExerciseSuggestionPrompt({ workoutType: 'Legs', heldGroupIds: NOTHING_CLEARED })
+  assert.doesNotMatch(legs, /uses only curls/)
+})
+
 test('lines of an AI reply that name a held move are left out', () => {
   const reply = [
     'Warm-up: march in place, swing your arms, 3 min.',
