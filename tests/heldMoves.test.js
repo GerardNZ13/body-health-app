@@ -7,7 +7,7 @@ import { getHeldGroupIds, filterSuggestionText, filterLibrary } from '../src/dat
 import { getWorkoutFromLibrary, nextSessionType, formatWorkoutForDisplay } from '../src/utils/workoutFromLibrary.js'
 import { buildExerciseSuggestionPrompt, buildUserPrompt } from '../src/services/ai.js'
 import { AI_LIBRARY, HELD_NAMES as AI_HELD_NAMES, GEMINI_PULL_WITHOUT_CURLS } from './fixtures/aiLibrary.js'
-import { LOCAL_PUSH_REPLY } from './fixtures/realReplies.js'
+import { LOCAL_PUSH_REPLY, GEMINI_PULL_REPLIES } from './fixtures/realReplies.js'
 
 // Typed from the approved plan: 25 of the 75 built-in moves are held.
 const BASELINE_HELD = {
@@ -161,6 +161,19 @@ test('a real reply: the seated dumbbell press and band pull-apart are left out, 
   assert.doesNotMatch(text, /Seated Dumbbell Press/)
   assert.doesNotMatch(text, /Band Pull-Apart/)
   for (const kept of ['Wall Push-Ups', 'Incline Push-Ups', 'Dumbbell Floor Press', 'Dumbbell Bench Press']) assert.match(text, new RegExp(kept), kept)
+})
+
+// Real replies for a Pull day with pulling held offered rows described only by their motion.
+test('real replies: rows described only by their motion are left out, back raises, rotations and stretches stay', () => {
+  const [first, second] = GEMINI_PULL_REPLIES.map((reply) => filterSuggestionText(reply, NOTHING_CLEARED))
+  assert.equal(first.removed, 2)
+  assert.doesNotMatch(first.text, /Seated Retractions/)
+  assert.doesNotMatch(first.text, /Isometric Back Squeezes/)
+  for (const kept of ['Seated Arm Openers', 'Doorway Chest', 'Prone Cobra Lifts', 'Floor Prone Y-Raises', 'Glute Bridge with Upper Back Press']) assert.match(first.text, new RegExp(kept), kept)
+  assert.equal(second.removed, 2)
+  assert.doesNotMatch(second.text, /shoulder blade squeezes/)
+  assert.doesNotMatch(second.text, /doorframe lean-backs/)
+  for (const kept of ['Standing wall angels', 'external rotations', 'Prone cobra lifts', 'Prone Y-raises']) assert.match(second.text, new RegExp(kept), kept)
 })
 
 test('every move in the AI-made library outside the held list stays, a breathing reminder included', () => {
