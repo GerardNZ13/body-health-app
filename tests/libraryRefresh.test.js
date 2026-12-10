@@ -1,5 +1,5 @@
-// Bug fixed with the restored "Update workout suggestions" button: the library request capped the
-// AI's reply at 2,000 tokens, less than one whole library, so a real reply was cut off mid-JSON and rejected.
+// A library refresh ("Update workout suggestions") must allow a reply as long as a whole library:
+// a reply cut off at the cap is half a JSON object, fails to parse and leaves the library unchanged.
 import { test, afterEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { fetchAndUpdateExerciseLibrary } from '../src/services/ai.js'
