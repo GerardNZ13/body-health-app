@@ -20,14 +20,20 @@ const onWindows = process.platform === 'win32'
 function run(command, args, cwd) {
   // npm and gradlew are .cmd/.bat files on Windows, which only start through a shell.
   const result = spawnSync(command, args, { cwd, stdio: 'inherit', shell: onWindows })
+  if (result.error) console.error(`Could not run ${command}: ${result.error.message}`)
   if (result.status !== 0) process.exit(result.status ?? 1)
 }
 
 run('npm', ['run', 'cap:sync'], root)
-// A full, quoted path: cmd.exe may be set not to look in the current folder
-// (NoDefaultCurrentDirectoryInExePath), and the project path may contain spaces.
-const gradlew = onWindows ? `"${join(androidDir, 'gradlew.bat')}"` : './gradlew'
-run(gradlew, [buildType === 'release' ? 'assembleRelease' : 'assembleDebug'], androidDir)
+const gradleTask = buildType === 'release' ? 'assembleRelease' : 'assembleDebug'
+if (onWindows) {
+  // A full, quoted path: cmd.exe may be set not to look in the current folder
+  // (NoDefaultCurrentDirectoryInExePath), and the project path may contain spaces.
+  run(`"${join(androidDir, 'gradlew.bat')}"`, [gradleTask], androidDir)
+} else {
+  // gradlew is committed without its executable bit, so start it through sh.
+  run('sh', ['gradlew', gradleTask], androidDir)
+}
 
 const apk = join(androidDir, 'app', 'build', 'outputs', 'apk', buildType, `app-${buildType}.apk`)
 if (!existsSync(apk)) {

@@ -39,7 +39,8 @@ android {
         if (hasReleaseSigning) {
             release {
                 // A relative storeFile is read from the properties file's own folder.
-                storeFile new File(releaseSigningFile.parentFile, releaseSigning.getProperty('storeFile'))
+                def storePath = releaseSigning.getProperty('storeFile')
+                storeFile new File(storePath).isAbsolute() ? new File(storePath) : new File(releaseSigningFile.parentFile, storePath)
                 storePassword releaseSigning.getProperty('storePassword')
                 keyAlias releaseSigning.getProperty('keyAlias')
                 keyPassword releaseSigning.getProperty('keyPassword')

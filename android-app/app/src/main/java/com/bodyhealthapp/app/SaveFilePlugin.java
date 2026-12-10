@@ -3,6 +3,7 @@ package com.bodyhealthapp.app;
 import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Bundle;
 import androidx.activity.result.ActivityResult;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -39,6 +40,20 @@ public class SaveFilePlugin extends Plugin {
         startActivityForResult(call, intent, "onSaveTarget");
     }
 
+    /**
+     * Keeps the export text out of the activity's saved state.
+     *
+     * While the save screen covers the app, Capacitor's default writes the call's whole options
+     * into the saved state twice, and a backup of a few hundred kilobytes then passes Android's
+     * binder limit and crashes the app (TransactionTooLargeException). The call stays in memory
+     * for the normal return; if Android ended the app meanwhile, the callback gets no call and
+     * the person presses Export again.
+     */
+    @Override
+    protected Bundle saveInstanceState() {
+        return null;
+    }
+
     @ActivityCallback
     private void onSaveTarget(PluginCall call, ActivityResult result) {
         if (call == null) {
@@ -52,11 +67,16 @@ public class SaveFilePlugin extends Plugin {
             call.resolve(answer);
             return;
         }
+        String text = call.getString("text");
+        if (text == null) {
+            call.reject("The export text was lost before it could be saved; press Export again");
+            return;
+        }
         try (OutputStream out = getContext().getContentResolver().openOutputStream(target)) {
             if (out == null) {
                 throw new IOException("No output stream for the chosen file");
             }
-            out.write(call.getString("text").getBytes(StandardCharsets.UTF_8));
+            out.write(text.getBytes(StandardCharsets.UTF_8));
         } catch (IOException | SecurityException e) {
             call.reject("Could not write the file", e);
             return;

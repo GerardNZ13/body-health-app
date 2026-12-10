@@ -72,7 +72,7 @@ Release builds are signed with a key kept **outside the project**, so neither th
 - `~/.body-health-app/signing/release-signing.properties` (on Windows, `%USERPROFILE%\.body-health-app\signing\release-signing.properties`), or
 - the path in the `BODY_HEALTH_SIGNING` environment variable, if set.
 
-The file looks like this (`storeFile` is relative to the file's own folder unless it is a full path):
+The file looks like this (`storeFile` is relative to the file's own folder unless it is a full path; write Windows paths with forward slashes, such as `C:/keys/release.p12`, because a backslash is an escape character in `.properties` files):
 
 ```properties
 storeFile=release.p12
