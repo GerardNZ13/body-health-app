@@ -6,7 +6,7 @@ import { EXERCISES_BASELINE } from '../src/data/exercises.js'
 import { getHeldGroupIds, filterSuggestionText, filterLibrary } from '../src/data/heldMoves.js'
 import { getWorkoutFromLibrary, nextSessionType, formatWorkoutForDisplay } from '../src/utils/workoutFromLibrary.js'
 import { buildExerciseSuggestionPrompt, buildUserPrompt } from '../src/services/ai.js'
-import { AI_LIBRARY, HELD_NAMES as AI_HELD_NAMES } from './fixtures/aiLibrary.js'
+import { AI_LIBRARY, HELD_NAMES as AI_HELD_NAMES, GEMINI_PULL_WITHOUT_CURLS } from './fixtures/aiLibrary.js'
 
 // Typed from the approved plan: 25 of the 75 built-in moves are held.
 const BASELINE_HELD = {
@@ -87,6 +87,16 @@ test('clearing pulling lets rows back into a Pull session', () => {
   const cleared = getHeldGroupIds({ pulling: { by: 'Physio', on: '2026-12-01' } })
   const names = dayKeys(30).flatMap((d) => namesIn(getWorkoutFromLibrary('Pull', 120, [], null, [], 'Platinum', d, 'none', null, cleared)))
   assert.ok(names.some((n) => BASELINE_HELD.pull.includes(n)))
+})
+
+// The Exercise page labels Pull "Pull (curls only)" while pulling is held and says Pull shows curls only.
+test('while pulling is held, Pull lists curls only, from the built-in library or an AI library without curls', () => {
+  const pull = (library, held) => new Set(dayKeys(30).flatMap((d) => GOALS.flatMap((g) => namesIn(getWorkoutFromLibrary('Pull', 120, [], library, [], g, d, 'none', null, held)))))
+  assert.deepEqual([...pull(null, NOTHING_CLEARED)].sort(), ['Bicep curl (4–6 kg KB)', 'Hammer curl / alternating curl (6 kg)', 'Seated band curl'])
+  const noCurls = { ...AI_LIBRARY, pull: GEMINI_PULL_WITHOUT_CURLS }
+  assert.deepEqual([...pull(noCurls, NOTHING_CLEARED)], [])
+  const cleared = getHeldGroupIds({ pulling: { by: 'Physio', on: '2026-12-01' } })
+  assert.deepEqual([...pull(noCurls, cleared)].sort(), ['Prone Cobra Hold', 'Prone T-Raise', 'Prone W-Raise', 'Scapular Squeezes', 'Standing Band Rear Delt Fly'])
 })
 
 test('while pulling is held the rotation skips Pull; once cleared it comes back', () => {

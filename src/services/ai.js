@@ -189,7 +189,11 @@ export async function fetchAndUpdateExerciseLibrary(provider, apiKey, userEquipm
   const equipmentLine = userEquipment?.length
     ? `\n\nUser's equipment (only suggest exercises that use these or bodyweight): ${userEquipment.join(', ')}.`
     : ''
-  const prompt = LIBRARY_UPDATE_PROMPT + equipmentLine + heldMovesPromptBlock(heldGroupIds)
+  // Get workout shows only curls in Pull while pulling is held, so a Pull section without curls would come out empty.
+  const pullLine = heldGroupIds.includes('pulling')
+    ? '\nWhile pulling work is held, the app shows only curls in Pull: fill "pull" with curl variations only (for example band, hammer or concentration curls), each with "curl" in its name.\n'
+    : ''
+  const prompt = LIBRARY_UPDATE_PROMPT + equipmentLine + heldMovesPromptBlock(heldGroupIds) + pullLine
   // A whole library runs to thousands of tokens (the built-in one is about 12,000 characters of JSON);
   // a reply cut off at the cap is half a JSON object and fails to parse.
   const text = await callProvider(provider, apiKey, { system: COACH_SYSTEM_PROMPT, user: prompt, maxTokens: LIBRARY_MAX_TOKENS, temperature: 0.4 })

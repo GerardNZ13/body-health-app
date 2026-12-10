@@ -54,3 +54,19 @@ export const HELD_NAMES = [
   'Ab wheel rollout',
   'Waiter walk',
 ]
+
+// The Pull section real Gemini (gemini-3.5-flash-lite) returned for a library refresh with every group
+// held, after the held moves were filtered out: no curls, only pulling moves the held patterns do not name.
+const gemini = (name, description, equipment, reps, core) => ({ name, description, equipment, sets: 3, reps, core })
+export const GEMINI_PULL_WITHOUT_CURLS = {
+  bronze: [],
+  gold: [
+    gemini('Prone Cobra Hold', 'Lie face down on the floor, lift chest and hands slightly while keeping gaze down, and hold.', 'Floor or Mat', '20-30s hold', true),
+    gemini('Scapular Squeezes', 'Stand tall and draw shoulder blades together and down without shrugging, holding for a brief pause.', 'None', '12-15', false),
+  ],
+  platinum: [
+    gemini('Prone T-Raise', 'Lie face down, extend arms straight out to the sides in a T shape, and lift arms using upper back and rear shoulders.', 'Floor or Mat', '12-15', true),
+    gemini('Prone W-Raise', 'Lie face down, bend elbows into a W shape, and lift hands and elbows off the floor with controlled movement.', 'Floor or Mat', '12-15', true),
+    gemini('Standing Band Rear Delt Fly', 'Anchor a band at chest height, step back, and pull arms out wide to target the back of the shoulders.', 'Resistance Band', '12-15', false),
+  ],
+}

@@ -138,7 +138,7 @@ const TIER_CAPS = {
  * @param {string|null} dateKey - Optional YYYY-MM-DD for seeded shuffle so suggestions vary by day but not every click
  * @param {'none'|'light'|'minimal'} workLevelScale - From work level: none = full range, light = reduced, minimal = rest-day range
  * @param {Record<string, string>|null} bodyCheckIn - Today's "How's the body" regions: { knee_l: 'painful', ... }. Used to prefer/avoid exercises.
- * @param {string[]} heldGroupIds - Move groups held until a GP or physio clears them (see data/heldMoves.js); their moves never appear.
+ * @param {string[]} heldGroupIds - Move groups held until a GP or physio clears them (see data/heldMoves.js); their moves never appear, and while pulling is held Pull shows curls only.
  * @returns {{ bronze, gold, platinum, note?, sessionType }}
  */
 export function getWorkoutFromLibrary(sessionType, currentWeightKg, recentLogs = [], customLibrary = null, userEquipment = [], goalExerciseLevel = null, dateKey = null, workLevelScale = 'none', bodyCheckIn = null, heldGroupIds = []) {
@@ -164,7 +164,11 @@ export function getWorkoutFromLibrary(sessionType, currentWeightKg, recentLogs =
 
   // Filter by equipment, then shuffle, then sort by body check-in (prefer kinder options when something's sore), then slice.
   const seed = dateKey ? `${dateKey}-${sessionType}` : null
-  const notHeld = (list) => (list || []).filter((e) => !isExerciseHeld(e, heldGroupIds))
+  // While pulling is held, Pull is curls only (the page says so): an AI library's Pull can hold pulling
+  // moves the held patterns do not name, such as rear-delt flies, so anything but a curl stays out.
+  const curlsOnly = key === 'pull' && heldGroupIds.includes('pulling')
+  const isHeld = (e) => isExerciseHeld(e, heldGroupIds) || (curlsOnly && !/\bcurls?\b/i.test(e?.name || ''))
+  const notHeld = (list) => (list || []).filter((e) => !isHeld(e))
   let bronze = filterByEquipment(notHeld(category.bronze), userEquipment)
   let gold = filterByEquipment(notHeld(category.gold), userEquipment)
   let platinum = filterByEquipment(notHeld(category.platinum), userEquipment)
@@ -223,7 +227,7 @@ export function getWorkoutFromLibrary(sessionType, currentWeightKg, recentLogs =
     note = 'Choose the tier that matches your ability and how you feel today—not your weight.'
   }
 
-  const heldCount = ['bronze', 'gold', 'platinum'].reduce((n, t) => n + (category[t] || []).filter((e) => isExerciseHeld(e, heldGroupIds)).length, 0)
+  const heldCount = ['bronze', 'gold', 'platinum'].reduce((n, t) => n + (category[t] || []).filter(isHeld).length, 0)
   if (heldCount > 0) {
     note = `${heldCount} move${heldCount === 1 ? ' is' : 's are'} held back until a GP or physio clears them (Personal page). ` + note
   }
