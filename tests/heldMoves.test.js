@@ -7,7 +7,7 @@ import { getHeldGroupIds, filterSuggestionText, filterLibrary } from '../src/dat
 import { getWorkoutFromLibrary, nextSessionType, formatWorkoutForDisplay } from '../src/utils/workoutFromLibrary.js'
 import { buildExerciseSuggestionPrompt, buildUserPrompt } from '../src/services/ai.js'
 import { AI_LIBRARY, HELD_NAMES as AI_HELD_NAMES, GEMINI_PULL_WITHOUT_CURLS } from './fixtures/aiLibrary.js'
-import { LOCAL_PUSH_REPLY, GEMINI_PULL_REPLIES } from './fixtures/realReplies.js'
+import { LOCAL_PUSH_REPLY, GEMINI_PULL_REPLIES, GEMINI_PULL_KIT_REPLY, GEMINI_LIBRARY_PULLS } from './fixtures/realReplies.js'
 
 // Typed from the approved plan: 25 of the 75 built-in moves are held.
 const BASELINE_HELD = {
@@ -135,7 +135,9 @@ test('lines of an AI reply that name a held move are left out', () => {
     'No pain? Use the Valsalva on the last rep.',
     '5. Kneeling press-ups, 3 x 8',
     '6. Seated alternating dumbbell press, 3 x 8',
+    '7. Band curls: stand with the band under your feet and pull the handles up to your shoulders, 3 x 10',
     'Cool-down: calf stretch.',
+    'Cool-down: seated hamstring stretch, band around your feet, pull gently for 30 s.',
   ].join('\n')
   const { text, removed } = filterSuggestionText(reply, NOTHING_CLEARED)
   assert.equal(removed, 6)
@@ -152,6 +154,8 @@ test('lines of an AI reply that name a held move are left out', () => {
   assert.doesNotMatch(text, /Plank hold/)
   assert.match(text, /Kneeling press-ups/)
   assert.doesNotMatch(text, /Seated alternating dumbbell press/)
+  assert.match(text, /Band curls/)
+  assert.match(text, /seated hamstring stretch/)
 })
 
 // A real model reply, not a hand-written one, named an upright shoulder press only by stance and kit.
@@ -174,6 +178,23 @@ test('real replies: rows described only by their motion are left out, back raise
   assert.doesNotMatch(second.text, /shoulder blade squeezes/)
   assert.doesNotMatch(second.text, /doorframe lean-backs/)
   for (const kept of ['Standing wall angels', 'external rotations', 'Prone cobra lifts', 'Prone Y-raises']) assert.match(second.text, new RegExp(kept), kept)
+})
+
+// A real reply for a Pull day with the full kit pulled a band held under the feet.
+test('a real reply: a band pulled from under the feet is left out, curls, retractions and stretches stay', () => {
+  const { text, removed } = filterSuggestionText(GEMINI_PULL_KIT_REPLY, NOTHING_CLEARED)
+  assert.equal(removed, 4)
+  assert.doesNotMatch(text, /upright posture holds/)
+  assert.doesNotMatch(text, /pull-aparts/)
+  assert.doesNotMatch(text, /seated row alternative/)
+  for (const kept of ['external shoulder rotations', 'Seated posture retractions', 'Light dumbbell bicep curls', 'Alternating dumbbell bicep curls', 'seated torso twist', 'seated hamstring stretch']) assert.match(text, new RegExp(kept), kept)
+})
+
+// Real AI-made libraries named a pull-apart only by its motion ("pull band apart").
+test('real AI-made libraries: every pulling move is held, shrugs, curls, rear raises and the band chest opener stay', () => {
+  const kept = GEMINI_LIBRARY_PULLS.map((pull) => Object.values(filterLibrary({ pull }, NOTHING_CLEARED).pull).flat().map((e) => e.name))
+  assert.deepEqual(kept[0], ['Dumbbell Shrug', 'Bent-Over Dumbbell Lateral Raise', 'Resistance Band Good Morning'])
+  assert.deepEqual(kept[1], ['Resistance Band Chest Opener', 'Dumbbell Bicep Curl', 'Incline Bench Dumbbell Curl', 'Concentration Curl', 'Standing Band Shrug'])
 })
 
 test('every move in the AI-made library outside the held list stays, a breathing reminder included', () => {

@@ -30,8 +30,10 @@ export const HOLD_GROUPS = [
     examples: 'rows, pull-downs, pull-ups, chin-ups, high pulls',
     // Real AI replies for a Pull day with pulling held described rows by their motion and never named
     // them ("pull your elbows back", "pulling back with your elbows", a doorframe lean where you "pull
-    // your chest forward"). That motion is a row, loaded or not, so it is held too.
-    patterns: [/\brows?\b/, /\browing\b/, /pull-?down/, /pull-?ups?\b/, /chin-?ups?\b/, /face pull/, /pull-?apart/, /high pull/, /\blat (pull|raise)/, /renegade/, /\b(?:pull|draw|drive|squeez)\w*\s+(?:your\s+|the\s+|both\s+)?elbows?\s+back\b/, /\bpull\w*\s+back\s+with\s+(?:your\s+)?elbows?\b/, /\bpull\w*\s+(?:your\s+)?(?:chest|body|torso)\s+(?:forward|towards?|to|up)\b/],
+    // your chest forward"). That motion is a row, loaded or not, so it is held too. They also named a
+    // pull-apart by its motion ("pull band apart") and pulled a band held under the feet; a curl or a
+    // stretch that anchors a band or towel at the feet stays.
+    patterns: [/\brows?\b/, /\browing\b/, /pull-?down/, /pull-?ups?\b/, /chin-?ups?\b/, /face pull/, /pull-?apart/, /high pull/, /\blat (pull|raise)/, /renegade/, /\b(?:pull|draw|drive|squeez)\w*\s+(?:your\s+|the\s+|both\s+)?elbows?\s+back\b/, /\bpull\w*\s+back\s+with\s+(?:your\s+)?elbows?\b/, /\bpull\w*\s+(?:your\s+)?(?:chest|body|torso)\s+(?:forward|towards?|to|up)\b/, /\bpull\w*\s+(?:\w+\s+){0,3}apart\b/, /(?<!\b(?:curl|stretch)[^.;]*)\b(?:band|towel)\b(?![^.;]*\b(?:curl|stretch))[^.;]*\b(?:under|around)\s+(?:your\s+|both\s+|the\s+)?feet\b[^.;]*\bpull/],
   },
   {
     id: 'hernia',
