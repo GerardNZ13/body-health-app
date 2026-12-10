@@ -7,7 +7,7 @@ import { getActualExerciseLevel, getDietPattern, DIET_PATTERN_LABELS } from '../
 import { sundayWeightTrend, sundayRateKgPerWeek, bodyFatDirection, BODY_FAT_CAVEAT } from '../utils/sundayTrend'
 import { getHeldGroupIds } from '../data/heldMoves'
 import { nextSessionType } from '../utils/workoutFromLibrary'
-import { mondayWeekKeys } from '../utils/date'
+import { mondayWeekKeys, formatWeekdayDay } from '../utils/date'
 import SomethingCountsWeek from '../components/SomethingCountsWeek'
 import SundayCheckIn from '../components/SundayCheckIn'
 import { GutTap, GutWeek } from '../components/GutTap'
@@ -80,7 +80,7 @@ export default function Dashboard() {
   const ppl = exerciseGoals.pplRotation || []
   const nextPpl = nextSessionType(ppl[ppl.length - 1]?.type ?? null, getHeldGroupIds(moveClearances))
   const weekData = { exerciseLogs, bodyCheckIns, weeklyCheckIns }
-  const formatDay = (key) => new Date(key + 'T12:00:00Z').toLocaleDateString('en-GB', { timeZone: 'UTC', weekday: 'short', day: 'numeric' })
+  const formatDay = formatWeekdayDay
   const saveWeeklyCheckIn = (entry) => {
     setWeeklyCheckIn(entry)
     if (entry.weightKg != null) upsertWeight(entry.date, entry.weightKg)
@@ -115,6 +115,7 @@ export default function Dashboard() {
 
       <SomethingCountsWeek
         todayKey={todayKey}
+        timeZone={dateUtils.timeZone}
         data={weekData}
         togetherWith={personalDetails?.togetherWith?.trim() || ''}
         addMove={addMove}

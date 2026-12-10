@@ -3,6 +3,7 @@ import { useHealth } from '../store/HealthContext'
 import { useDateUtils } from '../hooks/useDateUtils'
 import { daySnapshot, weekSnapshot, foodGuideFrom, dayFoodChecks } from '../utils/nutritionSnapshot'
 import { withSuggestedTags, FOOD_TAGS } from '../utils/gutWeek'
+import { getTimeOfDay, formatTimeOfDay, formatWeekdayDay } from '../utils/date'
 import { GutTap, GutWeek } from '../components/GutTap'
 import { searchFood, getProductByBarcode } from '../services/nutritionApi'
 import { getDidYouMeanSuggestion, applyDidYouMean } from '../utils/didYouMean'
@@ -179,7 +180,8 @@ export default function Nutrition() {
   const todayKey = dateUtils.getTodayKey()
   const recentDayKeys = dateUtils.getWeekKeys(14)
   const guide = foodGuideFrom(nutritionTargets, personalDetails)
-  const addNutritionEntry = (date, entry) => addNutritionEntryRaw(date, withSuggestedTags(entry))
+  // Each food keeps the clock time it was added on the profile's clock; that time drives the Late meal suggestion.
+  const addNutritionEntry = (date, entry) => addNutritionEntryRaw(date, withSuggestedTags({ ...entry, time: getTimeOfDay(dateUtils.timeZone) }))
 
   const [searchQuery, setSearchQuery] = useState('')
   const [searchResults, setSearchResults] = useState([])
@@ -620,7 +622,7 @@ export default function Nutrition() {
         <h3>Gut today</h3>
         <p className="muted small">Optional. Tap how today was; tap again to clear.</p>
         <GutTap dayLog={todayLog} onChange={(gut) => setDayGut(todayKey, gut)} />
-        <GutWeek nutritionLogs={nutritionLogs} dayKeys={[...weekKeys].reverse()} formatDate={dateUtils.formatDate} />
+        <GutWeek nutritionLogs={nutritionLogs} dayKeys={[...weekKeys].reverse()} formatDate={formatWeekdayDay} />
       </section>
 
       {/* Today's log */}
@@ -645,6 +647,7 @@ export default function Nutrition() {
         <ul className="today-entries">
           {todayEntries.map((e, i) => (
             <li key={i} className={e.guesstimate ? 'today-entry-guesstimate' : ''}>
+              {formatTimeOfDay(e.time) && <span className="entry-time muted small">{formatTimeOfDay(e.time)}</span>}
               {e.guesstimate && <span className="guesstimate-badge" title="Rough estimate">~</span>}
               {e.name}
               {e.guesstimate && e.balance && (

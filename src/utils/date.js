@@ -46,6 +46,11 @@ export function formatDate(key, tz = DEFAULT_TZ) {
   })
 }
 
+/** Weekday and day of month only: "Mon 16". Calendar math, so the same in every time zone. For one-week views. */
+export function formatWeekdayDay(key) {
+  return new Date(key + 'T12:00:00Z').toLocaleDateString('en-GB', { timeZone: 'UTC', weekday: 'short', day: 'numeric' })
+}
+
 /** Table-style short: "16 Feb" (no weekday). */
 export function formatShortDate(key, tz = DEFAULT_TZ) {
   return new Date(key + 'T12:00:00').toLocaleDateString('en-GB', {
@@ -74,6 +79,29 @@ export function formatLongMonth(key, tz = DEFAULT_TZ) {
     month: 'long',
     year: 'numeric',
   })
+}
+
+/**
+ * Clock time "HH:MM" (24-hour) in the given timezone. Built from formatToParts with hourCycle h23:
+ * toLocaleTimeString with hour12: false gives "24:05" just after midnight in some engines.
+ */
+export function getTimeOfDay(tz = DEFAULT_TZ, at = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(at)
+  const hour = parts.find((p) => p.type === 'hour').value
+  const minute = parts.find((p) => p.type === 'minute').value
+  return `${hour}:${minute}`
+}
+
+/** True for a 24-hour "HH:MM" time, the shape an <input type="time"> gives. */
+export function isTimeOfDay(value) {
+  return typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value)
+}
+
+/** "20:45" → "8:45 pm". Anything that is not "HH:MM" gives "". */
+export function formatTimeOfDay(value) {
+  if (!isTimeOfDay(value)) return ''
+  const [h, m] = value.split(':').map(Number)
+  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`
 }
 
 /** Day of the week for a date key: 0 Sunday … 6 Saturday. Calendar math, so the same in every time zone. */
