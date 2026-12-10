@@ -32,8 +32,11 @@ export const HOLD_GROUPS = [
     // them ("pull your elbows back", "pulling back with your elbows", a doorframe lean where you "pull
     // your chest forward"). That motion is a row, loaded or not, so it is held too. They also named a
     // pull-apart by its motion ("pull band apart") and pulled a band held under the feet; a curl or a
-    // stretch that anchors a band or towel at the feet stays.
-    patterns: [/\brows?\b/, /\browing\b/, /pull-?down/, /pull-?ups?\b/, /chin-?ups?\b/, /face pull/, /pull-?apart/, /high pull/, /\blat (pull|raise)/, /renegade/, /\b(?:pull|draw|drive|squeez)\w*\s+(?:your\s+|the\s+|both\s+)?elbows?\s+back\b/, /\bpull\w*\s+back\s+with\s+(?:your\s+)?elbows?\b/, /\bpull\w*\s+(?:your\s+)?(?:chest|body|torso)\s+(?:forward|towards?|to|up)\b/, /\bpull\w*\s+(?:\w+\s+){0,3}apart\b/, /(?<!\b(?:curl|stretch)[^.;]*)\b(?:band|towel)\b(?![^.;]*\b(?:curl|stretch))[^.;]*\b(?:under|around)\s+(?:your\s+|both\s+|the\s+)?feet\b[^.;]*\bpull/],
+    // stretch that anchors a band or towel at the feet stays. Rows renamed "Seated Resistance Band
+    // Pull" were described as pulling the band toward the torso; a stretch that pulls a heel toward the
+    // hip stays. A band rear-delt fly is the band pull-apart under another name; a dumbbell rear-delt
+    // fly or raise is not a pull-apart, so it stays.
+    patterns: [/\brows?\b/, /\browing\b/, /pull-?down/, /pull-?ups?\b/, /chin-?ups?\b/, /face pull/, /pull-?apart/, /high pull/, /\blat (pull|raise)/, /renegade/, /\b(?:pull|draw|drive|squeez)\w*\s+(?:your\s+|the\s+|both\s+)?elbows?\s+(?:\w+\s+)?back\b/, /\bpull\w*\s+back\s+with\s+(?:your\s+)?elbows?\b/, /\bpull\w*\s+(?:your\s+)?(?:chest|body|torso)\s+(?:forward|towards?|to|up)\b/, /\bpull\w*\s+(?:\w+\s+){0,3}apart\b/, /(?<!\b(?:curl|stretch)[^.;]*)\b(?:band|towel)\b(?![^.;]*\b(?:curl|stretch))[^.;]*\b(?:under|around)\s+(?:your\s+|both\s+|the\s+)?feet\b[^.;]*\bpull/, /(?<!\bstretch[^.;]*)\bpull(?:s|ing)?\s+(?:\w+\s+){0,3}(?:towards?|to|into)\s+(?:your\s+|the\s+)?(?:torso|ribs?|ribcage|waist|hips?)\b(?![^.;]*\bstretch)/, /\bband\b[^.;]*\b(?:reverse|rear[- ]?delt\w*)\s+fl(?:y|ies|yes)\b/],
   },
   {
     id: 'hernia',

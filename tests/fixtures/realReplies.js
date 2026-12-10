@@ -15,9 +15,10 @@ Gold (Standard / Suitable)
 Platinum+ (High energy)
 2. Dumbbell Bench Press: 3 sets of 8-10 reps. Lie on the bench. Use a weight that challenges you but allows controlled lowering.`
 
-// Two Pull days with no equipment, answered by Gemini (gemini-3.5-flash-lite). Each keeps its tier
+// Three Pull days with no equipment, answered by Gemini (gemini-3.5-flash-lite). Each keeps its tier
 // headings and every move line; the text around the moves (greeting, tier introductions, reminders,
-// sign-off) and the cool-downs are left out.
+// sign-off) and the cool-downs are left out. The third also leaves out a doorway stretch the overhead
+// group drops because it says it avoids overhead strain.
 export const GEMINI_PULL_REPLIES = [`Bronze (Bare minimum / Fatigued):
 1. Seated Arm Openers: Sit tall, squeeze your shoulder blades together as you open your arms wide. 3 sets of 10 reps.
 2. Doorway Chest and Front Shoulder Stretch: Gently open the front of the body. Hold for 30 seconds.
@@ -35,7 +36,14 @@ Gold (Standard / Suitable):
 - Prone cobra lifts: Lie face down on a comfortable surface, lift your chest and hands slightly off the floor while keeping your gaze down, squeezing your upper back. Do 3 sets of 8 reps.
 Platinum+ (High energy):
 - Prone Y-raises: Lie face down, extend your arms out at a 45-degree angle forming a Y shape, and lift your arms and thumbs toward the ceiling using your lower traps and upper back. Do 4 sets of 10 reps with minimal rest between sets.
-- Isometric doorframe lean-backs (gentle grip and pull alternative using a sturdy frame, keeping feet safe and stable): Hold a stable doorframe, lean back slightly, and pull your chest forward using your upper back muscles while keeping your feet planted. Do 4 sets of 10 reps.`]
+- Isometric doorframe lean-backs (gentle grip and pull alternative using a sturdy frame, keeping feet safe and stable): Hold a stable doorframe, lean back slightly, and pull your chest forward using your upper back muscles while keeping your feet planted. Do 4 sets of 10 reps.`, `Bronze (Bare minimum / Fatigued)
+- Seated Arm Reaches and Squeizes: Sit tall in a chair, draw your shoulder blades back and down as if squeezing a pencil between them, and release. (10 reps, 2 sets)
+Gold (Standard / Suitable)
+- Band-Free Isometric Back Squeezes: Stand or sit tall, bend your elbows at 90 degrees by your sides, and pull your elbows straight back, engaging your upper back muscles as hard as comfortable without moving your joints. Hold for 5 seconds. (8 reps, 3 sets)
+- Prone Cobra Lifts: Lie face down on a comfortable surface, keep your neck neutral, and gently lift your chest a few inches off the floor using your upper back muscles, keeping your arms by your sides. (8 reps, 3 sets)
+Platinum+ (High energy)
+- Floor Bridge Squeizes: Lie on your back with knees bent and feet flat on the floor, lift your hips into a bridge while driving your elbows down into the floor to engage your upper back and glutes simultaneously. (10 reps, 3 sets)
+- Resistance Band Face Pulls: Using a light resistance band anchored securely at chest height (if available, or substitute with seated postural holds), pull the band towards your face while keeping your elbows high and wide, focusing entirely on rear shoulder and upper back engagement. (12 reps, 3 sets)`]
 
 // A Pull day offered the full kit (kettlebells, dumbbells, a band, a pull-up bar, a bench and a mat),
 // answered by Gemini (gemini-3.5-flash-lite). It keeps the tier headings, every move line and the
@@ -55,7 +63,7 @@ Platinum+ (High energy)
 - Resistance band seated row alternative: seated on the floor or bench, looping the band securely around your feet for gentle seated arm and posture engagement, 3 sets of 10 controlled reps.
 - Cool-down: Full mobility cool-down, including seated cat-cow and a gentle seated hamstring stretch on the bench for 3 minutes.`
 
-// The Pull tiers of two libraries Gemini (gemini-3.5-flash-lite) wrote for "Update workout suggestions"
+// The Pull tiers of four libraries Gemini (gemini-3.5-flash-lite) wrote for "Update workout suggestions"
 // with the full kit, every move copied unchanged.
 export const GEMINI_LIBRARY_PULLS = [
 {
@@ -94,6 +102,44 @@ export const GEMINI_LIBRARY_PULLS = [
     {"name":"Incline Bench Dumbbell Curl","description":"Seated curl on an inclined bench for deep bicep stretch and contraction.","equipment":"Bench, Dumbbells","sets":3,"reps":"10-15","core":true},
     {"name":"Concentration Curl","description":"Seated single-arm curl isolating the bicep for advanced muscle control.","equipment":"Bench, Dumbbells","sets":3,"reps":"10-15","core":true},
     {"name":"Standing Band Shrug","description":"Use a resistance band under feet to shrug shoulders for upper trap work.","equipment":"Resistance band","sets":3,"reps":"10-15","core":false},
+  ],
+},
+{
+  bronze: [
+    {"name":"Band Pull-Apart","description":"Pull resistance band apart at chest height for posture.","equipment":"Resistance band","sets":3,"reps":"10-15","core":true},
+    {"name":"Seated Band Rear Delt Fly","description":"Seated pull focusing on the upper back and rear shoulders.","equipment":"Resistance band","sets":3,"reps":"10-15","core":true},
+  ],
+  gold: [
+    {"name":"Resistance Band Face Pull","description":"Pull band towards face to engage upper back and posture.","equipment":"Resistance band","sets":3,"reps":"10-15","core":true},
+    {"name":"Prone Cobra Hold","description":"Lie face down and lift chest gently for spinal erectors.","equipment":"Yoga mat / floor","sets":3,"reps":"20-30s hold","core":true},
+    {"name":"Supermans","description":"Alternate lifting opposite arm and leg while lying flat.","equipment":"Yoga mat / floor","sets":3,"reps":"10-15","core":true},
+    {"name":"Band External Rotation","description":"Elongate and rotate arm outward using a band for shoulder health.","equipment":"Resistance band","sets":3,"reps":"10-15","core":false},
+  ],
+  platinum: [
+    {"name":"Prone Y-Raise","description":"Lie face down and raise arms in a Y shape for upper back stability.","equipment":"Yoga mat / floor","sets":3,"reps":"10-15","core":true},
+    {"name":"Prone T-Raise","description":"Raise arms straight out to the sides while lying face down.","equipment":"Yoga mat / floor","sets":3,"reps":"10-15","core":true},
+    {"name":"Band Lat Pulldown Alternative","description":"Secure band high and pull elbows down to ribs from a seated position.","equipment":"Resistance band, Bench","sets":3,"reps":"10-15","core":true},
+    {"name":"Seated Resistance Band Pull","description":"Pull band towards torso while seated with legs extended.","equipment":"Resistance band, Yoga mat / floor","sets":3,"reps":"10-15","core":true},
+    {"name":"Scapular Retraction Holds","description":"Squeeze shoulder blades together and hold while lying on front.","equipment":"Yoga mat / floor","sets":3,"reps":"20-30s hold","core":false},
+  ],
+},
+{
+  bronze: [
+    {"name":"Resistance Band Face Pull Alternative","description":"Pull band toward upper chest at chest height, avoiding overhead positions.","equipment":"Resistance band","sets":3,"reps":"8-10","core":true},
+    {"name":"Seated Band Pull-Apart","description":"Pull band apart at chest level while seated to gently engage the upper back.","equipment":"Resistance band","sets":3,"reps":"10-12","core":true},
+  ],
+  gold: [
+    {"name":"Resistance Band Seated Pull","description":"Anchor band and pull toward the torso while seated upright.","equipment":"Resistance band","sets":3,"reps":"10-12","core":true},
+    {"name":"Resistance Band Face Pull","description":"Pull band toward face level with elbows flared, keeping movement horizontal.","equipment":"Resistance band","sets":3,"reps":"10-12","core":true},
+    {"name":"Dumbbell Floor Shrug","description":"Hold dumbbells and gently elevate shoulders to work upper traps without pulling.","equipment":"Dumbbells, Yoga mat / floor","sets":3,"reps":"10-12","core":true},
+    {"name":"Resistance Band Rear Delt Fly","description":"Horizontal fly movement to target upper back postural muscles.","equipment":"Resistance band","sets":3,"reps":"10-12","core":false},
+  ],
+  platinum: [
+    {"name":"Resistance Band Horizontal Face Pull","description":"Advanced horizontal pulling with band anchored securely at chest height.","equipment":"Resistance band","sets":3,"reps":"12-15","core":true},
+    {"name":"Dumbbell Prone Reverse Fly","description":"Lie face down on a bench and raise dumbbells out to the sides for upper back strength.","equipment":"Dumbbells, Bench, Yoga mat / floor","sets":3,"reps":"12-15","core":true},
+    {"name":"Double Resistance Band Row Variation","description":"Layered resistance bands for a higher load horizontal pull at torso level.","equipment":"Resistance band","sets":3,"reps":"10-15","core":true},
+    {"name":"Heavy Resistance Band Face Pull","description":"High-tension band pull focused on rear delts and scapular retraction.","equipment":"Resistance band","sets":3,"reps":"12-15","core":true},
+    {"name":"Dumbbell Seated Rear Delt Raise","description":"Seated hinge forward to perform rear delt raises safely.","equipment":"Dumbbells, Bench","sets":3,"reps":"10-12","core":false},
   ],
 },
 ]
