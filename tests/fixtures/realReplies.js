@@ -15,6 +15,13 @@ Gold (Standard / Suitable)
 Platinum+ (High energy)
 2. Dumbbell Bench Press: 3 sets of 8-10 reps. Lie on the bench. Use a weight that challenges you but allows controlled lowering.`
 
+// Push day with no equipment, answered by the same local Qwen model. Only the top tier is kept; the
+// lower tiers, the tier's goal line, its cool-down and the closing notes are left out.
+export const LOCAL_PUSH_PLANCHE_REPLY = `Platinum+ (High energy)
+1. Standard Floor Push-Ups: 3 sets of 12-15 reps. Keep your core tight.
+2. Pseudo-Planche Push-Ups (or Tuck Planche Hold): 3 sets of 6-8 reps or 20-30 seconds hold. Shift weight to hands to increase shoulder load.
+3. Tricep Dips (feet elevated): 3 sets of 10-12 reps. Elevate feet on a chair to increase difficulty.`
+
 // Three Pull days with no equipment, answered by Gemini (gemini-3.5-flash-lite). Each keeps its tier
 // headings and every move line; the text around the moves (greeting, tier introductions, reminders,
 // sign-off) and the cool-downs are left out. The third also leaves out a doorway stretch the overhead

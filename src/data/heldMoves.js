@@ -42,8 +42,10 @@ export const HOLD_GROUPS = [
     id: 'hernia',
     label: 'Hernia list',
     examples: 'kettlebell swings, planks, sit-ups, crunches, ab wheel rollouts, heavy carries, breath-holding',
-    // An arm swing while marching is not a swing move; only the swing itself is held.
-    patterns: [/(?<!arm )\bswings?\b(?! (?:your |the |both )?arms)/, /\bplanks?\b/, /sit-?ups?\b/, /\bcrunch/, /\bcarr(y|ies)\b/, /farmer/, /suitcase/, /mountain climber/, /bear crawl/, new RegExp(NOT_NEGATED + 'breath-?hold'), new RegExp(NOT_NEGATED + '\\bhold(ing)? (your|the) breath'), new RegExp(NOT_NEGATED + 'valsalva'), /\bv-?ups?\b/, /hanging (leg|knee) raise/, /ab[- ]?wheel/, /roll-?outs?\b/],
+    // An arm swing while marching is not a swing move; only the swing itself is held. A planche (a
+    // tuck planche hold or a pseudo-planche push-up, as a real local model reply put it) braces the
+    // body on straight arms leaning further forward than a plank, so it is held with planks.
+    patterns: [/(?<!arm )\bswings?\b(?! (?:your |the |both )?arms)/, /\bplanks?\b/, /\bplanche/, /sit-?ups?\b/, /\bcrunch/, /\bcarr(y|ies)\b/, /farmer/, /suitcase/, /mountain climber/, /bear crawl/, new RegExp(NOT_NEGATED + 'breath-?hold'), new RegExp(NOT_NEGATED + '\\bhold(ing)? (your|the) breath'), new RegExp(NOT_NEGATED + 'valsalva'), /\bv-?ups?\b/, /hanging (leg|knee) raise/, /ab[- ]?wheel/, /roll-?outs?\b/],
   },
   {
     id: 'dead-hang',

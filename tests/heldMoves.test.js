@@ -7,7 +7,7 @@ import { getHeldGroupIds, filterSuggestionText, filterLibrary } from '../src/dat
 import { getWorkoutFromLibrary, nextSessionType, formatWorkoutForDisplay } from '../src/utils/workoutFromLibrary.js'
 import { buildExerciseSuggestionPrompt, buildUserPrompt } from '../src/services/ai.js'
 import { AI_LIBRARY, HELD_NAMES as AI_HELD_NAMES, GEMINI_PULL_WITHOUT_CURLS } from './fixtures/aiLibrary.js'
-import { LOCAL_PUSH_REPLY, GEMINI_PULL_REPLIES, GEMINI_PULL_KIT_REPLY, GEMINI_LIBRARY_PULLS } from './fixtures/realReplies.js'
+import { LOCAL_PUSH_REPLY, LOCAL_PUSH_PLANCHE_REPLY, GEMINI_PULL_REPLIES, GEMINI_PULL_KIT_REPLY, GEMINI_LIBRARY_PULLS } from './fixtures/realReplies.js'
 
 // Typed from the approved plan: 25 of the 75 built-in moves are held.
 const BASELINE_HELD = {
@@ -179,6 +179,14 @@ test('a real reply: the seated dumbbell press and band pull-apart are left out, 
   assert.doesNotMatch(text, /Seated Dumbbell Press/)
   assert.doesNotMatch(text, /Band Pull-Apart/)
   for (const kept of ['Wall Push-Ups', 'Incline Push-Ups', 'Dumbbell Floor Press', 'Dumbbell Bench Press']) assert.match(text, new RegExp(kept), kept)
+})
+
+// A real local model reply offered a tuck planche hold, a plank leaning further forward.
+test('a real reply: a planche hold is left out, floor push-ups and dips stay', () => {
+  const { text, removed } = filterSuggestionText(LOCAL_PUSH_PLANCHE_REPLY, NOTHING_CLEARED)
+  assert.equal(removed, 1)
+  assert.doesNotMatch(text, /Planche/)
+  for (const kept of ['Standard Floor Push-Ups', 'Tricep Dips']) assert.match(text, new RegExp(kept), kept)
 })
 
 // Real replies for a Pull day with pulling held offered rows described only by their motion.
