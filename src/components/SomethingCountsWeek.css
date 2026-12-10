@@ -71,9 +71,16 @@
 .counts-move-form h4 {
   margin: 0 0 0.5rem;
 }
+/* The saved line names the time, so on a phone it drops whole below the button instead of breaking beside it. */
+.counts-move-form .form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
 .counts-move-fields {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.5rem;
 }
 @media (max-width: 480px) {
@@ -83,6 +90,17 @@
   .counts-move-fields .input-group:first-child {
     grid-column: 1 / -1;
   }
+}
+.counts-today-moves {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+}
+.counts-today-moves li {
+  padding: 0.2rem 0;
+}
+.counts-move-time {
+  font-variant-numeric: tabular-nums;
 }
 .counts-together {
   display: flex;

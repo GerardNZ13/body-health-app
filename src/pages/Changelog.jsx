@@ -4,6 +4,15 @@ import './Changelog.css'
 
 const ENTRIES = [
   {
+    version: '1.5.0',
+    date: '2026-12',
+    items: [
+      'Dashboard: "I moved today" saves the time of day with each move. It starts at the current time; change it when you log a move afterwards. Today’s moves show under the form with their times.',
+      'Nutrition: each food keeps the time you add it. Food added from 8 pm, or after midnight before 4 am, gets the Late meal tag suggested; tap it to remove it. The gut week shows late meal days beside caffeine and fizzy days.',
+      'Moves and food logged before this update keep working and show no time.',
+    ],
+  },
+  {
     version: '1.4.0',
     date: '2026-12',
     items: [

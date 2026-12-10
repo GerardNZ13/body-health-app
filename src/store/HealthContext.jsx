@@ -58,7 +58,12 @@ const defaultState = {
     /** Last time steps were synced from Google Fit (ISO string) */
     stepsLastSyncedAt: null,
   },
-  exerciseLogs: [], // { date, steps?, activityKcal?, workoutMins?, movementHours?, workoutType?, tier?, exercisesDone? }
+  /**
+   * { date, steps?, activityKcal?, workoutMins?, movementHours?, workoutType?, tier?, exercisesDone?, moves? }
+   * moves: [{ kind, mins, km?, together?, time? }]. time is "HH:MM" on the profile's clock, so it reads the same on
+   * any device; moves saved before times were kept have none.
+   */
+  exerciseLogs: [],
   /** Last "Get workout" result (structured) for quick-log from suggestion */
   lastWorkoutResult: null,
   nutritionLogs: [], // { date, entries: [{ name, barcode?, calories, protein, carbs, fat, ... }] }

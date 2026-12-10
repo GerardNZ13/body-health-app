@@ -34,10 +34,10 @@ export function GutTap({ dayLog, onChange }) {
   )
 }
 
-/** The week's gut days beside caffeine and fizzy days. Side by side only: no cause is claimed. */
+/** The week's gut days beside caffeine, fizzy and late meal days. Side by side only: no cause is claimed. */
 export function GutWeek({ nutritionLogs, dayKeys, formatDate }) {
   const rows = gutWeekRows(nutritionLogs, dayKeys)
-  if (!rows.some((r) => r.bloating || r.reflux || r.caffeine || r.fizzy)) return null
+  if (!rows.some((r) => r.bloating || r.reflux || r.caffeine || r.fizzy || r.lateMeal)) return null
   const show = (v) => (v ? v : '–')
   return (
     <div className="gut-week">
@@ -49,6 +49,7 @@ export function GutWeek({ nutritionLogs, dayKeys, formatDate }) {
             <th scope="col">Reflux</th>
             <th scope="col">Caffeine</th>
             <th scope="col">Fizzy</th>
+            <th scope="col">Late meal</th>
           </tr>
         </thead>
         <tbody>
@@ -59,6 +60,7 @@ export function GutWeek({ nutritionLogs, dayKeys, formatDate }) {
               <td className={`gut-level-${r.reflux || 'blank'}`}>{show(r.reflux)}</td>
               <td>{r.caffeine ? 'yes' : '–'}</td>
               <td>{r.fizzy ? 'yes' : '–'}</td>
+              <td>{r.lateMeal ? 'yes' : '–'}</td>
             </tr>
           ))}
         </tbody>

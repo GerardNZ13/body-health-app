@@ -1,9 +1,10 @@
 // Intent: calories are optional (the snapshot judges protein, veg or fibre, and water unless a GP or
-// dietitian target is set), and caffeine or fizzy tags are suggested from a food's name.
+// dietitian target is set), caffeine or fizzy tags are suggested from a food's name, and late meals can be
+// spotted: food added from 8 pm gets the Late meal tag suggested and the gut week shows late meal days.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { daySnapshot, weekSnapshot } from '../src/utils/nutritionSnapshot.js'
-import { suggestFoodTags, gutWeekRows } from '../src/utils/gutWeek.js'
+import { suggestFoodTags, withSuggestedTags, gutWeekRows } from '../src/utils/gutWeek.js'
 
 const noTarget = { proteinTarget: 120, calorieTarget: null }
 const gpTarget = { proteinTarget: 120, calorieTarget: { kcal: 2000, by: 'GP', on: '2026-11-20' } }
@@ -48,13 +49,23 @@ test('caffeine and fizzy are suggested from names', () => {
   assert.deepEqual(suggestFoodTags('Chicken wrap'), [])
 })
 
-test('the gut week puts gut taps beside caffeine and fizzy days', () => {
+test('food added from 8 pm, or after midnight before 4 am, is offered the Late meal tag', () => {
+  assert.deepEqual(suggestFoodTags('Toast', '20:00'), ['late-meal'])
+  assert.deepEqual(suggestFoodTags('Toast', '23:30'), ['late-meal'])
+  assert.deepEqual(suggestFoodTags('Toast', '03:59'), ['late-meal'])
+  assert.deepEqual(suggestFoodTags('Toast', '19:59'), [])
+  assert.deepEqual(suggestFoodTags('Toast', '04:00'), [])
+  assert.deepEqual(suggestFoodTags('Toast'), [])
+  assert.deepEqual(withSuggestedTags({ name: 'Flat white', time: '21:10' }), { name: 'Flat white', time: '21:10', tags: ['caffeine', 'late-meal'] })
+})
+
+test('the gut week puts gut taps beside caffeine, fizzy and late meal days', () => {
   const logs = [
     { date: '2026-12-07', gut: { bloating: 'some', reflux: 'lots' }, entries: [{ name: 'Coffee', tags: ['caffeine'] }] },
-    { date: '2026-12-08', entries: [{ name: 'Lemonade', tags: ['fizzy'] }] },
+    { date: '2026-12-08', entries: [{ name: 'Lemonade', tags: ['fizzy'] }, { name: 'Pizza', time: '21:15', tags: ['late-meal'] }] },
   ]
   assert.deepEqual(gutWeekRows(logs, ['2026-12-07', '2026-12-08']), [
-    { date: '2026-12-07', bloating: 'some', reflux: 'lots', caffeine: true, fizzy: false },
-    { date: '2026-12-08', bloating: null, reflux: null, caffeine: false, fizzy: true },
+    { date: '2026-12-07', bloating: 'some', reflux: 'lots', caffeine: true, fizzy: false, lateMeal: false },
+    { date: '2026-12-08', bloating: null, reflux: null, caffeine: false, fizzy: true, lateMeal: true },
   ])
 })

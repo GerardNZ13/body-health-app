@@ -1,4 +1,4 @@
-import { mondayWeekKeys, addDaysToDateKey } from './date.js'
+import { mondayWeekKeys, addDaysToDateKey, getTimeOfDay, isTimeOfDay } from './date.js'
 
 /**
  * The "something counts" week: Monday to Sunday, each day counts, rests, or stays plain.
@@ -17,6 +17,14 @@ export const MOVE_KINDS = [
 ]
 
 export const TWO_EMPTY_DAYS_LINE = '10 minutes counts. Start at the easiest level, no catching up.'
+
+/**
+ * The time of day a move is saved with: the time the person typed, or the clock now in their time zone
+ * when the field is empty or half-typed (a time input reads "" until every part is filled in).
+ */
+export function moveTimeOfDay(typed, tz, now = new Date()) {
+  return isTimeOfDay(typed) ? typed : getTimeOfDay(tz, now)
+}
 
 /** Minutes moved on one exercise-log day: quick moves plus any workout minutes. */
 export function minutesMoved(exLog) {
