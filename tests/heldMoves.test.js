@@ -90,7 +90,7 @@ test('clearing pulling lets rows back into a Pull session', () => {
   assert.ok(names.some((n) => BASELINE_HELD.pull.includes(n)))
 })
 
-// The Exercise page labels Pull "Pull (curls only)" while pulling is held and says Pull shows curls only.
+// The Exercise page labels Pull "Pull (curls only)" while pulling is held and says "For Pull, Get workout shows curls only".
 test('while pulling is held, Pull lists curls only, from the built-in library or an AI library without curls', () => {
   const pull = (library, held) => new Set(dayKeys(30).flatMap((d) => GOALS.flatMap((g) => namesIn(getWorkoutFromLibrary('Pull', 120, [], library, [], g, d, 'none', null, held)))))
   assert.deepEqual([...pull(null, NOTHING_CLEARED)].sort(), ['Bicep curl (4–6 kg KB)', 'Hammer curl / alternating curl (6 kg)', 'Seated band curl'])
