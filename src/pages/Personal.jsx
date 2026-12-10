@@ -7,6 +7,7 @@ import { TIMEZONE_OPTIONS } from '../utils/timezones'
 import PageFooter from '../components/PageFooter'
 import HeldMovesCard from '../components/HeldMovesCard'
 import FoodGuideCard from '../components/FoodGuideCard'
+import { saveTextFile } from '../utils/saveFile'
 import './Personal.css'
 
 const GOAL_EXERCISE_LEVELS = ['Bronze', 'Gold', 'Platinum']
@@ -228,20 +229,24 @@ export default function Personal() {
           <span className="personal-dropdown-icon" aria-hidden>{backupOpen ? '▼' : '▶'}</span>
         </button>
         <div id="backup-dropdown-panel" className={`personal-dropdown-panel ${backupOpen ? 'is-open' : ''}`}>
-          <p className="muted small">Export all data for this profile (weight, measurements, nutrition, exercise, settings, your notes for the coach). Your AI key is never included; add it again on the new device. Use the file on another PC or browser: open this app there, create or pick any profile, then Import. <strong>Exports contain sensitive data—store and share only in a safe place.</strong></p>
+          <p className="muted small">Export all data for this profile (weight, measurements, nutrition, exercise, settings, your notes for the coach). Your AI key is never included; add it again on the new device. In the Android app, Export asks where to save the file. Use the file on another phone, PC or browser: open this app there, create or pick any profile, then Import. <strong>Exports contain sensitive data—store and share only in a safe place.</strong></p>
         <div className="backup-actions">
           <button
             type="button"
             className="btn btn-ghost"
-            onClick={() => {
+            onClick={async () => {
               const blob = exportProfileData()
               if (!blob) return
-              const url = URL.createObjectURL(new Blob([JSON.stringify(blob, null, 2)], { type: 'application/json' }))
-              const a = document.createElement('a')
-              a.href = url
-              a.download = `body-health-export-${new Date().toISOString().slice(0, 10)}.json`
-              a.click()
-              URL.revokeObjectURL(url)
+              setImportMessage({ type: null, text: '' })
+              try {
+                const outcome = await saveTextFile(
+                  `body-health-export-${new Date().toISOString().slice(0, 10)}.json`,
+                  JSON.stringify(blob, null, 2)
+                )
+                if (outcome === 'saved') setImportMessage({ type: 'success', text: 'Export saved.' })
+              } catch (_) {
+                setImportMessage({ type: 'error', text: 'Could not save the export. Try again and pick another place to save it.' })
+              }
             }}
           >
             Export all data

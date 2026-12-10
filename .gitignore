@@ -26,6 +26,12 @@ android-app/captures
 *.apk
 *.aab
 
+# Android signing keys and their password files live outside the project (see ANDROID_APK.md)
+*.jks
+*.keystore
+*.p12
+release-signing.properties
+
 # A Node.js install copied into the project folder (use the installed Node instead)
 /node.exe
 /npm
