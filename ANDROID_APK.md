@@ -108,7 +108,7 @@ The app's version comes from `version` in `package.json` (shown in Android's app
 The release APK is signed with a different key from a debug APK, so Android will not install it over the debug app. To keep the data saved in the debug app:
 
 1. On the computer whose debug key built the debug app already on the phone, run `npm run android:debug` and install that `app-debug.apk` over the top. It keeps the data and adds a working **Export all data**.
-2. In the app: Personal → Backup & migrate data → **Export all data**, and save the file (Downloads is fine).
+2. In the app: Personal → Backup & migrate data → **Export all data**, and save the file (Downloads is fine). Wait for **Export saved.** under the buttons; if it does not show, press Export again.
 3. Uninstall the debug app.
 4. Install `app-release.apk`, then on the first screen choose **Import from file** and pick the saved file.
 
