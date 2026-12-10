@@ -19,20 +19,33 @@ export const HOLD_GROUPS = [
     id: 'overhead',
     label: 'Overhead pressing',
     examples: 'shoulder, overhead and push presses, clean and press, z-press, pike push-up, waiter walks',
-    patterns: [/shoulder press/, /overhead/, /push press/, /\bpike\b/, /\+ ?press/, /military press/, /arnold press/, /thruster/, /\bjerk\b/, /\bsnatch/, /handstand/, /clean (and|&|n) press/, /\bz-? ?press/, /waiter/],
+    // A press named only by stance and kit ("Seated Dumbbell Press", as a real AI reply put it) is the
+    // upright shoulder press; chest presses name the chest, floor or bench, so they stay. A kneeling
+    // press-up is a push-up, not a press.
+    patterns: [/shoulder press/, /overhead/, /push press/, /\bpike\b/, /\+ ?press/, /military press/, /arnold press/, /thruster/, /\bjerk\b/, /\bsnatch/, /handstand/, /clean (and|&|n) press/, /\bz-? ?press/, /waiter/, /\b(?:seated|standing|kneeling)\s+(?:(?:(?:single|one)[- ]arm|alternating|double)\s+)?(?:(?:dumbbell|db|kettlebell|kb|barbell)s?\s+)?press\b(?![- ]?ups?\b)/],
   },
   {
     id: 'pulling',
     label: 'Pulling work',
-    examples: 'rows, pull-downs, pull-ups, chin-ups, high pulls',
-    patterns: [/\brows?\b/, /\browing\b/, /pull-?down/, /pull-?ups?\b/, /chin-?ups?\b/, /face pull/, /pull-?apart/, /high pull/, /\blat (pull|raise)/, /renegade/],
+    examples: 'rows, pull-downs, pull-ups, chin-ups, high pulls, pull-aparts, face pulls, band rear-delt flyes',
+    // Real AI replies for a Pull day with pulling held described rows by their motion and never named
+    // them ("pull your elbows back", "pulling back with your elbows", a doorframe lean where you "pull
+    // your chest forward"). That motion is a row, loaded or not, so it is held too. They also named a
+    // pull-apart by its motion ("pull band apart") and pulled a band held under the feet; a curl or a
+    // stretch that anchors a band or towel at the feet stays. Rows renamed "Seated Resistance Band
+    // Pull" were described as pulling the band toward the torso; a stretch that pulls a heel toward the
+    // hip stays. A band rear-delt fly is the band pull-apart under another name; a dumbbell rear-delt
+    // fly or raise is not a pull-apart, so it stays.
+    patterns: [/\brows?\b/, /\browing\b/, /pull-?down/, /pull-?ups?\b/, /chin-?ups?\b/, /face pull/, /pull-?apart/, /high pull/, /\blat (pull|raise)/, /renegade/, /\b(?:pull|draw|drive|squeez)\w*\s+(?:your\s+|the\s+|both\s+)?elbows?\s+(?:\w+\s+)?back\b/, /\bpull\w*\s+back\s+with\s+(?:your\s+)?elbows?\b/, /\bpull\w*\s+(?:your\s+)?(?:chest|body|torso)\s+(?:forward|towards?|to|up)\b/, /\bpull\w*\s+(?:\w+\s+){0,3}apart\b/, /(?<!\b(?:curl|stretch)[^.;]*)\b(?:band|towel)\b(?![^.;]*\b(?:curl|stretch))[^.;]*\b(?:under|around)\s+(?:your\s+|both\s+|the\s+)?feet\b[^.;]*\bpull/, /(?<!\bstretch[^.;]*)\bpull(?:s|ing)?\s+(?:\w+\s+){0,3}(?:towards?|to|into)\s+(?:your\s+|the\s+)?(?:torso|ribs?|ribcage|waist|hips?)\b(?![^.;]*\bstretch)/, /\bband\b[^.;]*\b(?:reverse|rear[- ]?delt\w*)\s+fl(?:y|ies|yes)\b/],
   },
   {
     id: 'hernia',
     label: 'Hernia list',
     examples: 'kettlebell swings, planks, sit-ups, crunches, ab wheel rollouts, heavy carries, breath-holding',
-    // An arm swing while marching is not a swing move; only the swing itself is held.
-    patterns: [/(?<!arm )\bswings?\b(?! (?:your |the |both )?arms)/, /\bplanks?\b/, /sit-?ups?\b/, /\bcrunch/, /\bcarr(y|ies)\b/, /farmer/, /suitcase/, /mountain climber/, /bear crawl/, new RegExp(NOT_NEGATED + 'breath-?hold'), new RegExp(NOT_NEGATED + '\\bhold(ing)? (your|the) breath'), new RegExp(NOT_NEGATED + 'valsalva'), /\bv-?ups?\b/, /hanging (leg|knee) raise/, /ab[- ]?wheel/, /roll-?outs?\b/],
+    // An arm swing while marching is not a swing move; only the swing itself is held. A planche (a
+    // tuck planche hold or a pseudo-planche push-up, as a real local model reply put it) braces the
+    // body on straight arms leaning further forward than a plank, so it is held with planks.
+    patterns: [/(?<!arm )\bswings?\b(?! (?:your |the |both )?arms)/, /\bplanks?\b/, /\bplanche/, /sit-?ups?\b/, /\bcrunch/, /\bcarr(y|ies)\b/, /farmer/, /suitcase/, /mountain climber/, /bear crawl/, new RegExp(NOT_NEGATED + 'breath-?hold'), new RegExp(NOT_NEGATED + '\\bhold(ing)? (your|the) breath'), new RegExp(NOT_NEGATED + 'valsalva'), /\bv-?ups?\b/, /hanging (leg|knee) raise/, /ab[- ]?wheel/, /roll-?outs?\b/],
   },
   {
     id: 'dead-hang',

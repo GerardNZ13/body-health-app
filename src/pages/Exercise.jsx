@@ -427,7 +427,7 @@ export default function Exercise() {
             </div>
             {suggestionError && <p className="small snapshot-red">{suggestionError}</p>}
             {pullingHeld && suggestionType === 'Pull' && (
-              <p className="muted small">Pulling work is held until a GP or physio clears it, so Pull shows curls only and the rotation skips it.</p>
+              <p className="muted small">Pulling work is held until a GP or physio clears it. For Pull, Get workout shows curls only, an AI suggestion keeps to curls, shrugs, back extensions and posture holds, and the rotation skips Pull.</p>
             )}
             {shownSuggestion && (
               <div className="suggestion-box">

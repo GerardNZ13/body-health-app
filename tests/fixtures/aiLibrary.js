@@ -56,7 +56,8 @@ export const HELD_NAMES = [
 ]
 
 // The Pull section real Gemini (gemini-3.5-flash-lite) returned for a library refresh with every group
-// held, after the held moves were filtered out: no curls, only pulling moves the held patterns do not name.
+// held, after the held moves were filtered out: no curls. The band rear-delt fly passed the held patterns
+// when recorded and is held now as a band pull-apart; the other four moves still pass them.
 const gemini = (name, description, equipment, reps, core) => ({ name, description, equipment, sets: 3, reps, core })
 export const GEMINI_PULL_WITHOUT_CURLS = {
   bronze: [],

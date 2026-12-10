@@ -123,6 +123,12 @@ function buildExercisePrompt(workoutType, currentWeightKg, exerciseLogs = [], st
   const bodyLine = bodyCheckInSummary
     ? `\nThey reported how their body feels: **${bodyCheckInSummary}** — Prefer exercises that don't load those areas heavily; suggest mobility, gentler progressions, or alternatives (e.g. if knee/adductor are sore on Legs day, suggest glute bridge, wall sit, reverse lunge rather than heavy squats).\n`
     : ''
+  // Asked for a Pull session while pulling was held, real replies kept filling it with rows and
+  // pull-aparts under new names and motions. Naming what that session may hold gives the model moves
+  // to suggest instead, so the reply filter is the backstop rather than the only guard.
+  const heldPullLine = /^pull$/i.test(workoutType) && heldGroupIds?.includes('pulling')
+    ? 'Pulling work is held, so this Pull session uses only curls, shrugs, back extensions and posture holds: no rows, pull-aparts, face pulls, band rear-delt flyes or other pulling moves, under any name.\n'
+    : ''
   return `The user is asking for TODAY'S WORKOUT SUGGESTION.
 
 Workout type for this session: **${workoutType}**
@@ -131,7 +137,7 @@ Today's steps so far: ${stepsToday != null ? stepsToday : 'not logged'}
 ${workLevelLine}${bodyLine}
 Recent sessions (type and tier they did):
 ${recentWithTier || 'No recent workout logs with tier yet.'}
-${coachNotesBlock(coachNotes)}${heldMovesPromptBlock(heldGroupIds)}
+${coachNotesBlock(coachNotes)}${heldMovesPromptBlock(heldGroupIds)}${heldPullLine}
 Respond with a concrete workout in Bronze / Gold / Platinum+ format. For each tier, list specific exercises appropriate for their current weight (e.g. wall push-up vs knee vs full push-up for Push day). ${userEquipment?.length ? `Use only their equipment: ${userEquipment.join(', ')} (or bodyweight).` : 'Assume bodyweight only unless they say otherwise.'} If they have been doing mostly Gold lately, include a clear progression so Platinum becomes the next target. Include these circuit rules: ${CIRCUIT_RULES} End with one gentle mobility cool-down. Plain text only, no markdown.`
 }
 
