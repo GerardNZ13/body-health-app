@@ -5,7 +5,7 @@ import { getWorkoutFromLibrary, formatWorkoutForDisplay, deriveEffectiveTier, ne
 import { getHeldGroupIds, filterWorkoutResult, filterSuggestionText } from '../data/heldMoves'
 import { clotCheckState, suggestionBlockedByClotCheck } from '../utils/clotCheck'
 import { getWorkLevel, getWorkLevelScale, getSuggestFullRestDay } from '../utils/workLevel'
-import { fetchExerciseSuggestion } from '../services/ai'
+import { fetchExerciseSuggestion, fetchAndUpdateExerciseLibrary } from '../services/ai'
 import PageFooter from '../components/PageFooter'
 import BodyCheckIn from '../components/BodyCheckIn'
 import ClotCheck from '../components/ClotCheck'
@@ -13,6 +13,11 @@ import './Exercise.css'
 
 const WORKOUT_TYPES = SESSION_TYPES
 const TIERS = ['Bronze', 'Gold', 'Platinum']
+
+/** The key saved in the profile, or one left under the pre-profile storage key. */
+function savedAiKey(aiApiKey) {
+  return aiApiKey || (typeof localStorage !== 'undefined' ? localStorage.getItem('body-health-app-data-apikey') : null)
+}
 
 export default function Exercise() {
   const {
@@ -28,6 +33,7 @@ export default function Exercise() {
     logExercise,
     updateExerciseLog,
     setExerciseSuggestion,
+    setExerciseLibrary,
     setLastWorkoutResult,
     setBodyCheckIn,
     setClotCheck,
@@ -68,6 +74,9 @@ export default function Exercise() {
   // Session type of a library suggestion made on this visit; while the leg check is open only those for non-leg sessions show.
   const [libraryShownFor, setLibraryShownFor] = useState(null)
   const [suggestionError, setSuggestionError] = useState('')
+  const [libraryUpdating, setLibraryUpdating] = useState(false)
+  const [libraryUpdateError, setLibraryUpdateError] = useState('')
+  const [libraryUpdated, setLibraryUpdated] = useState(false)
   const [quickLogChecked, setQuickLogChecked] = useState({})
   const [quickLogSets, setQuickLogSets] = useState({})
   const [quickLogDurationMins, setQuickLogDurationMins] = useState('')
@@ -136,7 +145,7 @@ export default function Exercise() {
   }, [suggestionType, latestWeight, recentTierLogs, customExerciseLibrary, userEquipment, personalDetails?.goalExerciseLevel, todayKey, workLevelScale, workoutMinsGoal, todayBodyCheckIn, heldGroupIds, libraryBlocked, setExerciseSuggestion, setLastWorkoutResult])
 
   const getWorkoutFromAi = useCallback(async () => {
-    const key = aiApiKey || (typeof localStorage !== 'undefined' ? localStorage.getItem('body-health-app-data-apikey') : null)
+    const key = savedAiKey(aiApiKey)
     if (!key) {
       setSuggestionError('Add and save an API key on Weight & Body first.')
       return
@@ -167,6 +176,31 @@ export default function Exercise() {
       setSuggestionLoading(false)
     }
   }, [aiApiKey, aiProvider, suggestionType, weight, exerciseLogs, todayLog?.steps, workLevel, todayBodyCheckIn, personalDetails?.coachNotes, userEquipment, heldGroupIds, aiBlocked, clotState, setExerciseSuggestion])
+
+  // No leg check here: refreshing suggests nothing for today, and Get workout still checks the session it builds.
+  const updateLibrary = useCallback(async () => {
+    const key = savedAiKey(aiApiKey)
+    setLibraryUpdated(false)
+    if (!key) {
+      setLibraryUpdateError('Add and save an API key on Weight & Body first.')
+      return
+    }
+    setLibraryUpdateError('')
+    setLibraryUpdating(true)
+    try {
+      const library = await fetchAndUpdateExerciseLibrary(aiProvider, key, userEquipment, heldGroupIds)
+      if (library) {
+        setExerciseLibrary(library)
+        setLibraryUpdated(true)
+      } else {
+        setLibraryUpdateError('The AI reply was not a usable exercise library, so the current one stays. Try again.')
+      }
+    } catch (err) {
+      setLibraryUpdateError(err.message || 'Could not update the library.')
+    } finally {
+      setLibraryUpdating(false)
+    }
+  }, [aiApiKey, aiProvider, userEquipment, heldGroupIds, setExerciseLibrary])
 
   const handleLogSteps = (e) => {
     e.preventDefault()
@@ -400,6 +434,14 @@ export default function Exercise() {
                 {shownSuggestion}
               </div>
             )}
+            <div className="update-library-row">
+              <button type="button" className="btn btn-ghost" onClick={updateLibrary} disabled={libraryUpdating}>
+                {libraryUpdating ? 'Updating library…' : 'Update workout suggestions'}
+              </button>
+              <span className="muted small">Asks the AI for a fresh exercise library that fits your equipment, saved on this device.</span>
+            </div>
+            {libraryUpdateError && <p className="small snapshot-red">{libraryUpdateError}</p>}
+            {libraryUpdated && <p className="small snapshot-green">Library updated. Get workout now uses the new list.</p>}
             <p className="pivot-trigger muted small">
               <button type="button" className="btn-link" onClick={() => setLogWorkoutOpen(true)}>
                 Log the workout
