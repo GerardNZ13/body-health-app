@@ -133,10 +133,12 @@ test('lines of an AI reply that name a held move are left out', () => {
     'Brace and hold your breath at the top.',
     'No rest between sets; hold your breath through each rep.',
     'No pain? Use the Valsalva on the last rep.',
+    '5. Kneeling press-ups, 3 x 8',
+    '6. Seated alternating dumbbell press, 3 x 8',
     'Cool-down: calf stretch.',
   ].join('\n')
   const { text, removed } = filterSuggestionText(reply, NOTHING_CLEARED)
-  assert.equal(removed, 5)
+  assert.equal(removed, 6)
   assert.match(text, /Avoid holding your breath/)
   assert.match(text, /Try not to hold your breath/)
   assert.match(text, /avoid breath-holding and the Valsalva/)
@@ -148,6 +150,8 @@ test('lines of an AI reply that name a held move are left out', () => {
   assert.match(text, /Glute bridge/)
   assert.doesNotMatch(text, /Kettlebell swings/)
   assert.doesNotMatch(text, /Plank hold/)
+  assert.match(text, /Kneeling press-ups/)
+  assert.doesNotMatch(text, /Seated alternating dumbbell press/)
 })
 
 // A real model reply, not a hand-written one, named an upright shoulder press only by stance and kit.
