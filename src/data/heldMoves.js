@@ -19,7 +19,9 @@ export const HOLD_GROUPS = [
     id: 'overhead',
     label: 'Overhead pressing',
     examples: 'shoulder, overhead and push presses, clean and press, z-press, pike push-up, waiter walks',
-    patterns: [/shoulder press/, /overhead/, /push press/, /\bpike\b/, /\+ ?press/, /military press/, /arnold press/, /thruster/, /\bjerk\b/, /\bsnatch/, /handstand/, /clean (and|&|n) press/, /\bz-? ?press/, /waiter/],
+    // A press named only by stance and kit ("Seated Dumbbell Press", as a real AI reply put it) is the
+    // upright shoulder press; chest presses name the chest, floor or bench, so they stay.
+    patterns: [/shoulder press/, /overhead/, /push press/, /\bpike\b/, /\+ ?press/, /military press/, /arnold press/, /thruster/, /\bjerk\b/, /\bsnatch/, /handstand/, /clean (and|&|n) press/, /\bz-? ?press/, /waiter/, /\b(?:seated|standing|kneeling)\s+(?:(?:single|one)[- ]arm\s+)?(?:(?:dumbbell|db|kettlebell|kb|barbell)s?\s+)?press\b/],
   },
   {
     id: 'pulling',
