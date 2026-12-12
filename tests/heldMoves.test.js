@@ -3,11 +3,14 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { EXERCISES_BASELINE } from '../src/data/exercises.js'
-import { getHeldGroupIds, filterSuggestionText, filterLibrary } from '../src/data/heldMoves.js'
+import { getHeldGroupIds, filterSuggestionText, filterLibrary, heldGroupsInText } from '../src/data/heldMoves.js'
 import { getWorkoutFromLibrary, nextSessionType, formatWorkoutForDisplay } from '../src/utils/workoutFromLibrary.js'
 import { buildExerciseSuggestionPrompt, buildUserPrompt } from '../src/services/ai.js'
 import { AI_LIBRARY, HELD_NAMES as AI_HELD_NAMES, GEMINI_PULL_WITHOUT_CURLS } from './fixtures/aiLibrary.js'
-import { LOCAL_PUSH_REPLY, LOCAL_PUSH_PLANCHE_REPLY, GEMINI_PULL_REPLIES, GEMINI_PULL_KIT_REPLY, GEMINI_LIBRARY_PULLS } from './fixtures/realReplies.js'
+import {
+  LOCAL_PUSH_REPLY, LOCAL_PUSH_PLANCHE_REPLY, GEMINI_PULL_REPLIES, GEMINI_PULL_KIT_REPLY, GEMINI_LIBRARY_PULLS,
+  GEMINI_CARDIO_KIT_REPLY, GEMINI_CARDIO_GOLD, GEMINI_INSIGHTS_REPLIES, RULED_OUT_LINES, SUGGESTED_BESIDE_RULED_OUT,
+} from './fixtures/realReplies.js'
 
 // Typed from the approved plan: 25 of the 75 built-in moves are held.
 const BASELINE_HELD = {
@@ -203,7 +206,83 @@ test('real replies: rows described only by their motion are left out, back raise
   assert.equal(third.removed, 2)
   assert.doesNotMatch(third.text, /Band-Free Isometric Back Squeezes/)
   assert.doesNotMatch(third.text, /Face Pulls/)
-  for (const kept of ['Seated Arm Reaches and Squeizes', 'Prone Cobra Lifts', 'Floor Bridge Squeizes']) assert.match(third.text, new RegExp(kept), kept)
+  for (const kept of ['Seated Arm Reaches and Squeizes', 'Stand in a doorway', 'Prone Cobra Lifts', 'Floor Bridge Squeizes']) assert.match(third.text, new RegExp(kept), kept)
+})
+
+// Real replies named a held move only to rule it out ("avoiding any overhead pressing", "no overhead
+// reach") and lost the safe move on that line; the Cardio tier below lost its only move.
+test('real replies: a line that only rules a held move out stays, so the Gold tier keeps its step-ups', () => {
+  const kit = filterSuggestionText(GEMINI_CARDIO_KIT_REPLY, NOTHING_CLEARED)
+  assert.equal(kit.removed, 1)
+  assert.match(kit.text, /respecting all of your safety guidelines/)
+  assert.match(kit.text, /Step-ups onto a bench/)
+  assert.doesNotMatch(kit.text, /suitcase marches/)
+  const gold = filterSuggestionText(GEMINI_CARDIO_GOLD, NOTHING_CLEARED)
+  assert.equal(gold.removed, 0)
+  assert.match(gold.text, /Shadow boxing: 3 sets/)
+  const [first, second] = GEMINI_INSIGHTS_REPLIES.map((reply) => filterSuggestionText(reply, NOTHING_CLEARED))
+  assert.equal(first.removed, 0)
+  assert.match(first.text, /keeping completely clear of overhead pressing/)
+  assert.match(first.text, /without any heavy bracing or planks/)
+  assert.equal(second.removed, 0)
+  assert.match(second.text, /keeping strictly clear of all your listed restrictions/)
+  assert.match(second.text, /completely avoiding any restricted movements, rows/)
+  for (const line of RULED_OUT_LINES) assert.deepEqual(heldGroupsInText(line, NOTHING_CLEARED), [], line)
+})
+
+test('real replies: a line that suggests a held move is left out though it also rules one out', () => {
+  const groups = SUGGESTED_BESIDE_RULED_OUT.map((line) => heldGroupsInText(line, NOTHING_CLEARED))
+  assert.deepEqual(groups, [['pulling'], ['pulling'], ['overhead'], ['pulling']])
+})
+
+test('a negating word lets a line through only when every held move on it sits in the list it rules out', () => {
+  const stays = [
+    'Kettlebell deadlift (no swing): 3 x 10',
+    'Incline push-ups, 3 x 8 (not a plank).',
+    'Glute bridge, 3 x 12, avoiding planks, crunches and sit-ups.',
+    'Wall push-ups, without any overhead reach or pulling.',
+    '- **No overhead pressing**',
+  ]
+  for (const line of stays) assert.deepEqual(heldGroupsInText(line, NOTHING_CLEARED), [], line)
+  const held = [
+    'Avoid arching your back in the plank.',
+    'Do not avoid planks.',
+    'Not planks but crunches, 3 x 10.',
+    'Avoid overhead pressing; do the overhead triceps extension.',
+    // After "no", a bare comma can start a suggestion.
+    'No core work, planks and crunches.',
+    // Kit words describe a move beside them, so "no band" rules out only the band.
+    'No band, kettlebell swings.',
+    'No overhead work, planks, 3 x 30 s',
+    'No overhead work, planks: 3 x 30 s',
+    'Avoid heavy kettlebell swings; use the 4 kg bell.',
+    'Avoid crunches, pulling the band apart.',
+    'Avoid swings, press dumbbells overhead.',
+    'No rows, hang from the bar.',
+    'No planks (hang from bar).',
+    'No core work (hang from bar).',
+    'Avoid crunches, position the bar overhead.',
+    'Avoid swings, pressing dumbbells overhead.',
+    'Avoid crunches, pulling band apart.',
+    'No crunches, holding planks.',
+    // Emphasis and quote marks end a label, so the moves after it are suggested.
+    '- **No pulling** Kettlebell swings',
+    '"No rows" planks',
+    // Like a comma, a mark after an open list may follow a suggestion's details.
+    'No overhead work, planks **3 x 30 s**',
+    "**Don't** avoid planks",
+    "Mightn't avoid planks",
+    'If you are cleared, stop avoiding planks.',
+    'Instead of avoiding rows, try them light.',
+    'Rather than avoiding planks, do them slowly.',
+    'Dont avoid planks.',
+    // A move after a ruled-out one can be the alternative.
+    'Avoid rows, not planks.',
+    'Avoid crunches, but not planks.',
+    'Not planks, crunches!',
+    'No sit-ups (planks)',
+  ]
+  for (const line of held) assert.notDeepEqual(heldGroupsInText(line, NOTHING_CLEARED), [], line)
 })
 
 // A real reply for a Pull day with the full kit pulled a band held under the feet.

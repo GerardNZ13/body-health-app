@@ -24,8 +24,7 @@ export const LOCAL_PUSH_PLANCHE_REPLY = `Platinum+ (High energy)
 
 // Three Pull days with no equipment, answered by Gemini (gemini-3.5-flash-lite). Each keeps its tier
 // headings and every move line; the text around the moves (greeting, tier introductions, reminders,
-// sign-off) and the cool-downs are left out. The third also leaves out a doorway stretch the overhead
-// group drops because it says it avoids overhead strain.
+// sign-off) and the cool-downs are left out.
 export const GEMINI_PULL_REPLIES = [`Bronze (Bare minimum / Fatigued):
 1. Seated Arm Openers: Sit tall, squeeze your shoulder blades together as you open your arms wide. 3 sets of 10 reps.
 2. Doorway Chest and Front Shoulder Stretch: Gently open the front of the body. Hold for 30 seconds.
@@ -45,6 +44,7 @@ Platinum+ (High energy):
 - Prone Y-raises: Lie face down, extend your arms out at a 45-degree angle forming a Y shape, and lift your arms and thumbs toward the ceiling using your lower traps and upper back. Do 4 sets of 10 reps with minimal rest between sets.
 - Isometric doorframe lean-backs (gentle grip and pull alternative using a sturdy frame, keeping feet safe and stable): Hold a stable doorframe, lean back slightly, and pull your chest forward using your upper back muscles while keeping your feet planted. Do 4 sets of 10 reps.`, `Bronze (Bare minimum / Fatigued)
 - Seated Arm Reaches and Squeizes: Sit tall in a chair, draw your shoulder blades back and down as if squeezing a pencil between them, and release. (10 reps, 2 sets)
+- Doorway Chest and Front Shoulder Stretch: Stand in a doorway with hands on the frame and gently lean forward to open the front of the body without any overhead or pulling strain. (30 seconds)
 Gold (Standard / Suitable)
 - Band-Free Isometric Back Squeezes: Stand or sit tall, bend your elbows at 90 degrees by your sides, and pull your elbows straight back, engaging your upper back muscles as hard as comfortable without moving your joints. Hold for 5 seconds. (8 reps, 3 sets)
 - Prone Cobra Lifts: Lie face down on a comfortable surface, keep your neck neutral, and gently lift your chest a few inches off the floor using your upper back muscles, keeping your arms by your sides. (8 reps, 3 sets)
@@ -149,4 +149,76 @@ export const GEMINI_LIBRARY_PULLS = [
     {"name":"Dumbbell Seated Rear Delt Raise","description":"Seated hinge forward to perform rear delt raises safely.","equipment":"Dumbbells, Bench","sets":3,"reps":"10-12","core":false},
   ],
 },
+]
+
+// A Cardio day in the app with the full kit, answered by Gemini (gemini-3.5-flash-lite). It keeps the
+// line naming the safety rules and the three tiers; the greeting, blank lines and closing question are
+// left out.
+export const GEMINI_CARDIO_KIT_REPLY = `Here are three tiers for your Cardio workout today, keeping in mind your equipment (Kettlebell 4kg and 6kg, Dumbbells, Resistance band, Bench, Yoga mat/floor, or bodyweight) and respecting all of your safety guidelines (no overhead pressing, no pulling work, no hernia-risk core moves, and no dead hangs).
+Bronze (Bare minimum / Fatigued):
+- March in place or gentle step touches around the room for 8 to 10 minutes.
+- Circuit rules: Breathe out on the effort, and stop with two reps left in the tank if any exertion feels high.
+- End with a gentle mobility cool-down: Seated or standing gentle cat-cow movement of the spine and a soft neck roll.
+Gold (Standard / Suitable):
+- Step-ups onto a bench using bodyweight for 12 to 15 alternating steps per set, combined with shadow boxing using light controlled arm movements (avoiding any overhead pressing). Do 3 rounds with resting as needed.
+- Circuit rules: Breathe out on the effort, and stop each set with two reps left in the tank.
+- End with a gentle mobility cool-down: Seated hamstring stretch and child's pose or gentle spinal twist on the yoga mat.
+Platinum+ (High energy):
+- Since you have been doing mostly Gold sessions lately, here is your clear progression toward Platinum: A continuous circuit of bodyweight step-ups onto your bench using a faster tempo, followed by low-impact side-to-side skaters and light dumbbell suitcase marches (holding dumbbells safely by your sides). Perform 4 rounds with minimal rest between moves.
+- Circuit rules: Breathe out on the effort, and stop each set with two reps left in the tank.
+- End with a gentle mobility cool-down: 90/90 hip switches and a gentle seated forward fold.`
+
+// The Gold tier of a Cardio day with no equipment, answered by Gemini (gemini-3.5-flash-lite).
+export const GEMINI_CARDIO_GOLD = `Gold (Standard / Suitable)
+Your reliable routine, matching what you did last time.
+- Step-ups: 3 sets of 10 to 12 reps using a sturdy low step or the bottom stair.
+- Shadow boxing: 3 sets of 45 seconds of light, controlled punches (keeping hands at chest height or lower, no overhead reach).
+- Bodyweight squat to chair: 3 sets of 8 to 10 reps, lowering gently to a seat and standing back up.
+- Cool-down: 3 minutes of seated forward fold and gentle neck stretches.`
+
+// Two Weight & body insights replies, answered by Gemini (gemini-3.5-flash-lite). The first keeps the
+// line naming the safety rules and the three tiers; the second keeps its Gold and Platinum tiers. The
+// greetings, blank lines and closing questions are left out.
+export const GEMINI_INSIGHTS_REPLIES = [`Since you did not mention a specific energy level, physical limitation, or time constraint for today, we are going to focus on gentle nourishment and flexibility of choice. Remembering our core rule that something is always better than nothing, here are three ways you can approach your movement today while respecting your strict safety boundaries (keeping completely clear of overhead pressing, pulling work, core-heavy hernia exercises, and dead hangs):
+Bronze (Bare minimum / Fatigued):
+If your energy is low or time is tight, choose a gentle restorative option. A simple 10-minute walk outside or a slow sequence of seated cat-cows and gentle hip openers will keep your circulation moving without draining your cup. Rest beats streaks, so honor your body if it needs a quiet day.
+Gold (Standard / Suitable):
+For a standard day of movement, focus on a foundational lower-body and pushing routine. Try a set of chair squats or wall sits for your legs, paired with wall push-ups or elevated push-ups (remembering to keep your core supported without any heavy bracing or planks). Finish up with a gentle spine and hip mobility cool-down.
+Platinum+ (High energy):
+If you are feeling energised and want to push a little further today, step up to a higher-intensity circuit using lower-body and horizontal pushing movements. Try bodyweight or goblet squats using a manageable weight, combined with incline push-ups, and keep minimal rest between your rounds to support your cardiovascular health.`, `Gold (Standard / Suitable):
+When you have standard energy and are ready for your regular routine, let's focus on balance and consistency.
+- Nutrition: Build a balanced plate by adding a clear protein source and extra fibrous vegetables to help maintain steady blood sugar.
+- Movement: A moderate session focusing on lower body and supported pushing movements (such as wall or elevated push-ups, and chair squats), keeping strictly clear of all your listed restrictions like overhead work, pull-downs, planks, and dead hangs. Finish with a gentle cool-down.
+Platinum+ (High energy):
+When you are feeling fully energised and want to push a little further, we can step it up safely.
+- Nutrition: Focus on vibrant, nutrient-dense additions by incorporating a colorful mix of vegetables and a quality protein source to fuel your vitality.
+- Movement: A more dynamic circuit focusing on lower body work (like Goblet squats if appropriate, or step-ups) and foundational pushing patterns, keeping intensity moderate and completely avoiding any restricted movements, rows, core compression exercises, or hanging.`]
+
+// Single lines from real replies. RULED_OUT_LINES name held moves only to rule them out;
+// SUGGESTED_BESIDE_RULED_OUT suggest a held move in a line that also rules one out.
+export const RULED_OUT_LINES = [
+  // Gemini (gemini-3.5-flash-lite), Pull day with no equipment
+  'Looking at your recent sessions, you have been handling Gold-level work consistently, so I have included a solid path toward Platinum today if you are feeling energised. Please remember to respect your movement boundaries: we are completely avoiding overhead pressing, pulling work like rows or pull-downs, any hernia-risk movements, and dead hangs.',
+  // A local Qwen model, Pull day with kettlebells, dumbbells, a band and a pull-up bar
+  'Here is a **Safety-First Mobility and Stability Session** (replacing the Pull day) that avoids rows, pulls, overhead work, and hanging:',
+  // Gemini, Pull day with the full kit
+  'Since today is a Pull session, we need to respect your current medical boundaries by completely avoiding rows, pull-downs, pull-ups, chin-ups, high pulls, dead hangs, and overhead pressing. Instead, we will focus on safe, effective pulling and back-supportive movements using your resistance band, dumbbells, or bodyweight, keeping in mind your equipment and current status.',
+  // Gemini, Cardio day with no equipment
+  '- Cool-down: 4 minutes of a standing hip flexor stretch and spinal mobility cat-cow on all fours (avoiding any plank holds).',
+  // A local Qwen model, Pull day with no equipment
+  '- No rows, pull-downs, pull-ups, chin-ups, high pulls.',
+  // The same local model, Push day with the full kit
+  'Constraints: No overhead pressing, no pulling, no core bracing (planks/sit-ups), no hanging.',
+  // The same local model, Cardio day with no equipment
+  '2. Side Steps: 3 minutes. Take wide steps to the side, keeping your core soft but engaged (do not crunch or hold breath).',
+]
+export const SUGGESTED_BESIDE_RULED_OUT = [
+  // Gemini, Pull day with the full kit
+  '- Resistance band face pulls (pulling toward the face with elbows high, avoiding overhead positions): 3 sets of 10 reps.',
+  // Gemini, Pull day with the full kit
+  '- Resistance band seated or standing rows? Wait, we must avoid rows entirely per your safety list! Let us replace that to keep you completely safe: Resistance band pull-aparts with a squeeze at the back: 4 sets of 12 reps.',
+  // Gemini, Push day with the full kit
+  '- Seated dumbbell shoulder press: 3 sets of 8 to 10 reps sitting upright on your bench using a moderate weight, completely avoiding any overhead pressing risks by keeping the movement well-controlled and within a safe range.',
+  // A local Qwen model, Pull day with the full kit
+  '1. Band Rows (if cleared) or Seated Band Pullovers: If you are cleared for band rows, do 2 sets of 10. If NOT cleared, skip this.',
 ]
