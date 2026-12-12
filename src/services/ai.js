@@ -25,6 +25,21 @@ function providerError(providerLabel, model, status, message) {
   return new Error(`${providerLabel} model ${model} failed: ${message || `API error ${status}`}`)
 }
 
+/**
+ * The answer text of a Gemini reply. Gemini can send one answer in several parts, cut anywhere, even
+ * mid-word ("Fatig" + "ued"), so the parts are joined with nothing between them. A part marked thought
+ * is the model's reasoning, not its answer.
+ */
+function geminiReplyText(data) {
+  const parts = data?.candidates?.[0]?.content?.parts
+  if (!Array.isArray(parts)) return ''
+  return parts
+    .filter((part) => part && !part.thought && typeof part.text === 'string')
+    .map((part) => part.text)
+    .join('')
+    .trim()
+}
+
 /** Send one system + user prompt to the chosen provider and return the reply text. */
 async function callProvider(provider, apiKey, { system, user, maxTokens, temperature = 0.7 }) {
   if (provider === 'openai') {
@@ -69,7 +84,7 @@ async function callProvider(provider, apiKey, { system, user, maxTokens, tempera
     if (data.candidates?.[0]?.finishReason === 'SAFETY') {
       throw providerError('Gemini', GEMINI_MODEL, res.status, 'response was blocked by safety filters.')
     }
-    return data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || ''
+    return geminiReplyText(data)
   }
   throw new Error(`Unknown provider: ${provider}`)
 }
