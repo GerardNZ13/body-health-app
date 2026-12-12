@@ -32,11 +32,7 @@ On **Exercise**, **Update workout suggestions** asks the AI for a fresh exercise
 
 **Backups:** exports leave out your AI key. Save the key again on a new device.
 
-**Default Gemini key:** To avoid entering the key in the app each time, set it as a default:
-
-1. Copy `.env.example` to `.env`.
-2. Add your key: `VITE_GEMINI_API_KEY=your_key_here` (get a free key at [aistudio.google.com/apikey](https://aistudio.google.com/apikey)).
-3. Restart the dev server. The app will use this key and persist it in the browser.
+**Your AI key:** on **Weight & body**, paste your key into the box under **AI-enabled insights** and press **Save key** (get a free Gemini key at [aistudio.google.com/apikey](https://aistudio.google.com/apikey)). The key is saved on this device, and every AI button uses it, on Exercise too. The app reads no AI key from `.env`, so a `VITE_GEMINI_API_KEY` line there does nothing, and the key stays out of the built app.
 
 ## Customise
 

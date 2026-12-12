@@ -519,7 +519,7 @@ export default function Weight() {
     const key = aiApiKey || (typeof localStorage !== 'undefined' ? localStorage.getItem('body-health-app-data-apikey') : null)
     if (clotBlocksAi) return
     if (!key) {
-      setAiError('Add and save an API key first (or set VITE_GEMINI_API_KEY in .env).')
+      setAiError('Paste your API key in the box above and press Save key first.')
       return
     }
     setAiError('')
@@ -565,6 +565,7 @@ export default function Weight() {
   const handleSaveAiKey = () => {
     setAiApiKey(aiKeyInput.trim())
     setAiKeyInput('')
+    setAiError('')
   }
 
   // Only a button press sends the user's "About me, for the coach" notes; automatic runs after a new entry do not.
