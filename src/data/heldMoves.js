@@ -26,8 +26,10 @@ const SWING = new RegExp(String.raw`${SWING_LIMB_BEFORE}\bswings?\b(?!${SWING_LI
 // Right after "no", "not", "never" or "without", the -ing form of a move rules it out, as in form cues ("curl
 // without swinging or using momentum", "no carrying or lifting"). The ruled-out list reads a later item that
 // starts with a verb ("or using momentum") as an instruction and keeps the line held, so the -ing patterns
-// below skip these words themselves.
-const NOT_RIGHT_AFTER_CUE = String.raw`(?<!\b(?:no|not|never|without) )`
+// below skip these words themselves. A cue that sets a limit still suggests the move ("never carrying more
+// than 4 kg", "no planking for more than 20 s"), so the move word counts when the next word is a limit word
+// (more, longer, higher, heavier, above, past, beyond, over) or a number follows in the same clause.
+const NOT_RIGHT_AFTER_CUE = String.raw`(?:(?<!\b(?:no|not|never|without) )|(?=\w+(?: (?:more|longer|higher|heavier|above|past|beyond|over)\b|[^.;:,!?]*\d)))`
 
 // "Swinging" names the swing move as well ("swinging kettlebells", "kettlebell swinging") and takes the same
 // limb rules ("march on the spot, swinging your arms"). Swinging the body or torso is a curl's form cue
