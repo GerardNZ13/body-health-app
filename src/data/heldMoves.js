@@ -19,7 +19,22 @@ const NOT_NEGATED = String.raw`(?<!\b(?:avoid\w*|not|no|never|don['’]t|without
 // after "single", "one", "two" or "double" names the swing move itself ("single-arm swing", "one arm
 // swings"), and so does a swing counted per arm ("swings each arm"), so those stay held. Only "your",
 // "the" or "both" arms make an arm swing after the word; legs, knees and feet take more.
-const SWING = /(?<!(?<![\w-])(?<!\b(?:single|one|two|double) )(?:arms?|legs?|knees?) )\bswings?\b(?! (?:(?:your|the|both) )?arms\b| (?:(?:one|your|the|both|each|either|other) ){0,2}(?:legs?|knees?|foot|feet)\b)/
+const SWING_LIMB_BEFORE = String.raw`(?<!(?<![\w-])(?<!\b(?:single|one|two|double) )(?:arms?|legs?|knees?) )`
+const SWING_LIMB_AFTER = String.raw` (?:(?:your|the|both) )?arms\b| (?:(?:one|your|the|both|each|either|other) ){0,2}(?:legs?|knees?|foot|feet)\b`
+const SWING = new RegExp(String.raw`${SWING_LIMB_BEFORE}\bswings?\b(?!${SWING_LIMB_AFTER})`)
+
+// "Swinging" names the swing move as well ("swinging kettlebells", "kettlebell swinging") and takes the same
+// limb rules ("march on the spot, swinging your arms"). Swinging the body or torso is a curl's form cue
+// ("avoid swinging your body"), not the move.
+const SWINGING = new RegExp(String.raw`${SWING_LIMB_BEFORE}\bswinging\b(?!${SWING_LIMB_AFTER}| (?:your |the )?(?:body|torso|trunk|upper body)\b)`)
+
+// "Carrying" is the carry move ("carrying kettlebells for 30 m"), loaded or not, as "carry" is, except in its
+// other senses: carrying on or over with no object ("carrying on your shoulder" is a carry), carrying out or
+// through, carrying yourself tall, carrying tension or stress, and carrying weight or fat around your middle,
+// which describes the body. Weight anywhere else ("carrying extra weight in a backpack") is a load.
+const CARRYING = new RegExp(String.raw`\bcarrying\b(?! (?:on|over)\b(?! (?:your|the|one|each|both|a|an|my)\b)| (?:out|through|yourself)\b` +
+  String.raw`| (?:(?:a lot of|a bit of|a little|some|any|extra|more|less|too much) )?(?:tension|stress|tightness)\b` +
+  String.raw`| (?:(?:a little|a bit of|a lot of|some|any|too much|much|more|less|extra|excess|body) )*(?:weight|fat) (?:around|on|in) (?:your|the) (?:middle|midsection|belly|stomach|tummy|waist|waistline|abdomen)\b(?! of\b))`)
 
 // A plank named as the body position of a push-up or press-up is that push-up's form, not a plank hold.
 // Real replies cued "Wall Push-Ups: ... keep your body straight like a plank", "Decline Push-Ups: ... in a
@@ -92,10 +107,11 @@ export const HOLD_GROUPS = [
     id: 'hernia',
     label: 'Hernia list',
     examples: 'kettlebell swings, planks, sit-ups, crunches, ab wheel rollouts, heavy carries, breath-holding',
-    // SWING, PLANK and ROLL_OUT above let through lines that only share the word. A planche (a tuck
-    // planche hold or a pseudo-planche push-up, as a real local model reply put it) braces the body on
-    // straight arms leaning further forward than a plank, so it is held with planks.
-    patterns: [SWING, PLANK, /\bplanche/, /sit-?ups?\b/, /\bcrunch/, /\bcarr(y|ies)\b/, /farmer/, /suitcase/, /mountain climber/, /bear crawl/, new RegExp(NOT_NEGATED + 'breath-?hold'), new RegExp(NOT_NEGATED + '\\bhold(ing)? (your|the) breath'), new RegExp(NOT_NEGATED + 'valsalva'), /\bv-?ups?\b/, /hanging (leg|knee) raise/, /ab[- ]?wheel/, ROLL_OUT],
+    // SWING, SWINGING, PLANK, CARRYING and ROLL_OUT above let through lines that only share the word. A
+    // planche (a tuck planche hold or a pseudo-planche push-up, as a real local model reply put it) braces
+    // the body on straight arms leaning further forward than a plank, so it is held with planks. "Planking"
+    // is the plank move ("planking: 3 x 30 s"); PLANK's push-up position cues read "plank" alone.
+    patterns: [SWING, SWINGING, PLANK, /\bplanking\b/, /\bplanche/, /sit-?ups?\b/, /\bcrunch/, /\bcarr(y|ies)\b/, CARRYING, /farmer/, /suitcase/, /mountain climber/, /bear crawl/, new RegExp(NOT_NEGATED + 'breath-?hold'), new RegExp(NOT_NEGATED + '\\bhold(ing)? (your|the) breath'), new RegExp(NOT_NEGATED + 'valsalva'), /\bv-?ups?\b/, /hanging (leg|knee) raise/, /ab[- ]?wheel/, ROLL_OUT],
   },
   {
     id: 'dead-hang',

@@ -211,6 +211,8 @@ export const RULED_OUT_LINES = [
   'Constraints: No overhead pressing, no pulling, no core bracing (planks/sit-ups), no hanging.',
   // The same local model, Cardio day with no equipment
   '2. Side Steps: 3 minutes. Take wide steps to the side, keeping your core soft but engaged (do not crunch or hold breath).',
+  // The same local model, Pull day with the full kit
+  '1. Standing Dumbbell Curl: Stand tall with core engaged. Hold 6kg KBs or heavier dumbbells. Curl without swinging. 3 sets of 12 reps.',
 ]
 export const SUGGESTED_BESIDE_RULED_OUT = [
   // Gemini, Pull day with the full kit
@@ -244,6 +246,10 @@ export const SHARED_WORD_LINES = [
 // A local Qwen model, Cardio day with the full kit: a move named after a plank, so it stays held though
 // the reply turns it into a hands-and-knees version.
 export const PLANK_NAMED_LINE = '4. Plank to Downward Dog: 8 reps. Since planks are restricted, do a modified version: On hands and knees, lift hips up and back, then return. This avoids the core compression of a plank.'
+
+// Gemini (gemini-3.5-flash-lite), Cardio day with the full kit: step-ups carrying dumbbells at the sides,
+// a loaded carry like the suitcase marches the hernia list holds.
+export const CARRYING_LINE = '2. Alternating bench step-ups carrying light dumbbells held securely by your sides, for 5 minutes continuous movement.'
 
 // Moves from libraries Gemini (gemini-3.5-flash-lite) wrote for "Update workout suggestions" with the
 // full kit, copied unchanged: a push-up described from a plank position, and two kettlebell swings.
