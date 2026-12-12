@@ -32,11 +32,10 @@
   border-radius: var(--radius-sm);
   font-weight: 500;
   text-decoration: none;
-  white-space: nowrap;
 }
 
-/* Tighter spacing lets Dashboard, Weight & Body and Exercise share the first row
-   down to a 360 px screen, so the tabs take two rows instead of three. */
+/* Tighter spacing on phones makes the sticky tab bar shorter, and keeps the tabs
+   to two rows down to a 320 px screen, where the desktop spacing needs three. */
 @media (max-width: 600px) {
   .nav {
     padding: 0.5rem 0.75rem;
