@@ -37,9 +37,9 @@ export function addDaysToDateKey(dateKey, days) {
 }
 
 /**
- * A date key is already the profile's calendar day, so it is printed as that day: read at UTC noon and shown in UTC.
- * Reading it at the device's noon and showing it on the profile's clock moved it a day whenever the device and the
- * profile were more than 12 hours apart (a later day on a device behind the profile, an earlier one ahead of it).
+ * A date key names a calendar day, not a moment, so it is read at UTC noon and printed in UTC: both steps in one zone,
+ * whatever the device's and the profile's zones are. Reading it in one zone and printing it in another moves the day
+ * once the two are about 12 or more hours apart, as a device's zone and a profile's zone can be.
  */
 function formatDateKey(key, options) {
   return new Date(key + 'T12:00:00Z').toLocaleDateString('en-GB', { ...options, timeZone: 'UTC' })

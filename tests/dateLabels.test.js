@@ -14,7 +14,7 @@ after(() => {
 
 const DEVICE_ZONES = [
   'Pacific/Auckland',
-  'UTC', // 13 hours behind Auckland in December: the device the fault was first seen on
+  'UTC', // 13 hours behind Auckland in December
   'Pacific/Honolulu', // 23 hours behind Auckland
   'America/Los_Angeles',
   'Pacific/Kiritimati', // UTC+14, ahead of every profile zone
