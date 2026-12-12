@@ -25,14 +25,18 @@ const SWING = /(?<!(?<![\w-])(?<!\b(?:single|one|two|double) )(?:arms?|legs?|kne
 // Real replies cued "Wall Push-Ups: ... keep your body straight like a plank", "Decline Push-Ups: ... in a
 // rigid plank position" and "Knee Push-up or Floor Push-up: ... start in a standard kneeling plank position
 // (or full plank if accessible)", and a library "Standard Floor Push-Up" starts "full plank position on
-// toes". A plank is let through only when all three hold:
+// toes". A plank is let through only when all four hold:
 // - the line's own move, its words before the first colon, comma, full stop, semicolon or bracket, is a
 //   push-up ("push-up position" there describes a plank and "press up" is a verb, so neither counts);
-// - the plank follows a cue ("like", "in a", "from a"), or comes as "<push-up word> plank position" right
-//   after the push-up or a colon, so a side, forearm or listed plank position ("push-ups, high plank
-//   position") does not count;
-// - nothing on the line holds it, times it, counts breaths, stays, rests, pauses, or goes on "until" or
-//   "then".
+// - the plank is the push-up's body position: it follows a cue ("like", "in a", "from a") and either its
+//   sentence names the body before it or it reads "plank position"; or it comes as "<push-up word> plank
+//   position" right after the push-up word and its colon; or it is the "position (or full plank"
+//   alternative. So a side, forearm or listed plank position ("push-ups, high plank position") does not
+//   count, and neither does a plank for a second move ("Push-ups: 3 x 10. Afterwards, get into a plank");
+// - nothing suggests a second move: no number in the plank's own sentence (up to . ; ! or ?), which would
+//   count that move's sets, and no second colon before the plank, which would name that move;
+// - nothing on the line holds it, times it, counts breaths, stays, rests, pauses, or goes on to another
+//   step ("until", "then", "plus", "next", "afterwards", "followed", "finish").
 // So "plank to push-up", "push-up to side plank position" and "shoulder taps from a high plank (push-up
 // position)" stay held. "Plank-free" says there is no plank.
 // Patterns run on one line at a time (a library move's name and description joined by a space), so ^ is
@@ -43,13 +47,13 @@ const PLANK_ADJECTIVE = String.raw`(?:full|high|standard|kneeling|knee|modified|
 const PLANK_WORDS = String.raw`(?:(?:a|an|the|your)\s+)?(?:${PLANK_ADJECTIVE}[\s-]+)*`
 const PLANK_CUE_BEFORE = String.raw`\b(?:like|as|from|in|into)\s+${PLANK_WORDS}`
 const PLANK_ALTERNATIVE = String.raw`\bposition\s*\(\s*(?:or|and)\s+${PLANK_WORDS}`
-const PLANK_POSITION_START = String.raw`(?:${PUSH_UP_WORD}|:)\s+(?:(?:a|an|the|your)\s+)?(?:${PLANK_ADJECTIVE}[\s-]+)+`
+const PLANK_POSITION_START = String.raw`${PUSH_UP_WORD}[*:]*\s+(?:(?:a|an|the|your)\s+)?(?:${PLANK_ADJECTIVE}[\s-]+)+`
 const PLANK_DOUBT = String.raw`(?:(?<!breath[- ]?)\bhold(?:s|ing)?\b(?!\s+(?:your\s+|the\s+)?breath)|\bheld\b|\bisometric\b|\bstatic\b` +
   String.raw`|\b\d+\s*s\b|\b(?:secs?|seconds?|mins?|minutes?)\b|\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|few|several)\s+(?:\w+\s+)?breaths?\b` +
-  String.raw`|\b(?:stay|remain|rest|pause|wait)(?:s|ed|ing)?\b|\buntil\b|\bthen\b)`
+  String.raw`|\b(?:stay|remain|rest|pause|wait)(?:s|ed|ing)?\b|\b(?:until|then|plus|next|afterwards?|followed|finish(?:es|ed|ing)?)\b)`
 const PLANK = new RegExp(String.raw`\bplanks?\b(?!-free)` +
-  String.raw`(?:(?<!${PLANK_CUE_BEFORE}planks?)(?<!${PLANK_ALTERNATIVE}planks?)(?!(?<=${PLANK_POSITION_START}planks?)\s+position)` +
-  String.raw`|(?<!${PUSH_UP_MOVE}.*)|(?<=${PLANK_DOUBT}.*)|(?=.*${PLANK_DOUBT}))`)
+  String.raw`(?:(?!(?<=${PLANK_CUE_BEFORE}planks?)(?:(?<=\bbody\b[^.;!?]*)|\s+position))(?<!${PLANK_ALTERNATIVE}planks?)(?!(?<=${PLANK_POSITION_START}planks?)\s+position)` +
+  String.raw`|(?<!${PUSH_UP_MOVE}.*)|(?<=\d[^.;!?]*)|(?=[^.;!?]*\d)|(?<=:[^:]*:.*)|(?<=${PLANK_DOUBT}.*)|(?=.*${PLANK_DOUBT}))`)
 
 // A spinal or body roll-out done lying on your back is not an ab rollout: a real local model reply named a
 // spinal roll-up "Full Body Roll-Out: Lie on your back". An ab rollout is done kneeling or from a plank, on
