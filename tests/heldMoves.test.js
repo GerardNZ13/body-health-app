@@ -10,7 +10,7 @@ import { AI_LIBRARY, HELD_NAMES as AI_HELD_NAMES, GEMINI_PULL_WITHOUT_CURLS } fr
 import {
   LOCAL_PUSH_REPLY, LOCAL_PUSH_PLANCHE_REPLY, GEMINI_PULL_REPLIES, GEMINI_PULL_KIT_REPLY, GEMINI_LIBRARY_PULLS,
   GEMINI_CARDIO_KIT_REPLY, GEMINI_CARDIO_GOLD, GEMINI_INSIGHTS_REPLIES, RULED_OUT_LINES, SUGGESTED_BESIDE_RULED_OUT,
-  SHARED_WORD_LINES, PLANK_NAMED_LINE, GEMINI_LIBRARY_PUSH_UP, GEMINI_LIBRARY_SWINGS,
+  SHARED_WORD_LINES, PLANK_NAMED_LINE, GEMINI_LIBRARY_PUSH_UP, GEMINI_LIBRARY_SWINGS, CARRYING_LINE,
 } from './fixtures/realReplies.js'
 
 // Typed from the approved plan: 25 of the 75 built-in moves are held.
@@ -388,6 +388,80 @@ test('safe uses of swing, roll-out and plank stay; lines that only resemble them
     'Push-ups. Next, shoulder taps from a high plank position.',
     'Push-ups: lower slowly. Shoulder taps: keep your body in a plank.',
     'Push-ups, shoulder taps: high plank position, tap each shoulder.',
+  ]
+  for (const line of held) assert.deepEqual(heldGroupsInText(line, NOTHING_CLEARED), ['hernia'], line)
+})
+
+test('swinging, carrying and planking are held moves; safe lines that share the words stay', () => {
+  const reply = [
+    'Swinging kettlebells, 3 x 20.',
+    'Kettlebell swinging: 3 x 20',
+    'Carrying kettlebells for 30 m.',
+    'Planking: 3 x 30 s',
+    'March on the spot, swinging your arms, 3 minutes.',
+    'Bicep curls: 3 x 12. Curl without swinging.',
+  ].join('\n')
+  const { text, removed } = filterSuggestionText(reply, NOTHING_CLEARED)
+  assert.equal(removed, 4)
+  assert.match(text, /swinging your arms/)
+  assert.match(text, /Curl without swinging/)
+  assert.deepEqual(heldGroupsInText(CARRYING_LINE, NOTHING_CLEARED), ['hernia'])
+  assert.deepEqual(heldGroupsInText(CARRYING_LINE, ['overhead', 'pulling', 'dead-hang']), [])
+  const stays = [
+    'Walk briskly with arms swinging naturally.',
+    'Stand on one foot, swinging your leg forward and back.',
+    'Leg swinging: 10 each side.',
+    '90/90 hip switch: swinging one knee in and the other out.',
+    // Swinging the body or torso is a curl's form cue.
+    'Hammer curls: 3 x 10, elbows tucked, avoid swinging your body.',
+    'Curl the weight up without swinging your upper body.',
+    // Right after a cue, the -ing form rules the move out, even when a verb item follows.
+    'Curl without swinging or using momentum. 3 sets of 12 reps.',
+    'Bicep curls: 3 x 12, no swinging or jerking.',
+    'Lateral raises: 3 x 12 without swinging or shrugging.',
+    'Curl slowly, never swinging or jerking the weight.',
+    'Bicep curl without swinging, 3 x 12.',
+    'Lunges: 3 x 10, not carrying anything.',
+    'Walk 20 m without carrying or lifting anything heavy.',
+    'No planking or bracing hard.',
+    'Keep carrying on with your day.',
+    'The strength is carrying over into daily tasks like the stairs.',
+    'Carrying out your daily tasks counts as movement.',
+    'Carrying through the movement, keep your core soft.',
+    'Practise carrying yourself tall.',
+    'You may be carrying some tension in your shoulders.',
+    'You may be carrying a little more tension in your neck.',
+    'Carrying stress shows up as tight shoulders.',
+    'You are carrying less weight around your middle than a month ago.',
+    'Avoid planking.',
+    // Once carrying and planking are moves, these read as lists that only rule moves out.
+    'No carrying, planking or hanging.',
+    'No planking, crunches or sit-ups.',
+  ]
+  for (const line of stays) assert.deepEqual(heldGroupsInText(line, NOTHING_CLEARED), [], line)
+  const held = [
+    'Hinge and power the bell up, swinging it to chest height.',
+    'No rows, swinging kettlebells 3 x 20.',
+    'Single-arm swinging, 3 x 10',
+    'Swinging each arm, 3 x 10',
+    'Swinging the dumbbell between your legs, 3 x 15',
+    'Carrying a kettlebell in each hand, walk 20 m.',
+    'Carrying on your shoulder: a 6 kg kettlebell for 20 m',
+    'Kettlebell carrying over your head, 20 m',
+    'Carrying over 8 kg, walk 20 m.',
+    'Walk 30 m carrying over half your body weight.',
+    'Swinging, 3 x 20, no carrying.',
+    // A cue that sets a limit still suggests the move.
+    'Walk 20 m holding light dumbbells, never carrying more than 4 kg in each hand.',
+    'Walk 20 m without carrying more than 6 kg per hand.',
+    'No planking for more than 20 s at a time, 3 rounds.',
+    'Kettlebell work: never swinging above chest height, 3 x 15.',
+    'Kettlebell work: never swinging higher than your chest.',
+    'Carrying extra weight in a backpack for 20 minutes.',
+    'Carrying weight in the middle of the circuit, 30 m.',
+    'Try carrying more weight each week.',
+    'Push-ups: keep your body straight as if planking.',
+    'Planking 30 s, then rest.',
   ]
   for (const line of held) assert.deepEqual(heldGroupsInText(line, NOTHING_CLEARED), ['hernia'], line)
 })
