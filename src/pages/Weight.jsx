@@ -520,7 +520,7 @@ export default function Weight() {
     const key = aiApiKey || (typeof localStorage !== 'undefined' ? localStorage.getItem('body-health-app-data-apikey') : null)
     if (clotBlocksAi) return
     if (!key) {
-      setAiError('Add and save an API key first (or set VITE_GEMINI_API_KEY in .env).')
+      setAiError('Paste your API key in the box above and press Save key first.')
       return
     }
     setAiError('')

@@ -16,9 +16,9 @@ export default function Readme() {
       <section className="card readme-section">
         <h2>Environment (.env)</h2>
         <ul>
-          <li><strong>VITE_GEMINI_API_KEY</strong> — Optional. Default API key for AI insights (Weight & Body, Exercise). You can also save a key in the app (Weight page).</li>
           <li><strong>VITE_GOOGLE_CLIENT_ID</strong> — Optional. Google OAuth 2.0 Web client ID for steps sync from Google Fit. Create in Google Cloud, enable Fitness API.</li>
         </ul>
+        <p>Your AI key does not go here: save it in the app, under <strong>AI-enabled insights</strong> on Weight &amp; Body. The app reads no AI key from <code>.env</code>, so the key stays out of the built app.</p>
         <p className="muted small">Copy <code>.env.example</code> to <code>.env</code> and fill in. Do not commit <code>.env</code>.</p>
       </section>
 
