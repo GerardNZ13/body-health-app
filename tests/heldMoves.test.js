@@ -268,13 +268,17 @@ test('a negating word lets a line through only when every held move on it sits i
     // Emphasis and quote marks end a label, so the moves after it are suggested.
     '- **No pulling** Kettlebell swings',
     '"No rows" planks',
+    // Like a comma, a mark after an open list may follow a suggestion's details.
+    'No overhead work, planks **3 x 30 s**',
     "**Don't** avoid planks",
+    "Mightn't avoid planks",
     'If you are cleared, stop avoiding planks.',
     'Instead of avoiding rows, try them light.',
     'Rather than avoiding planks, do them slowly.',
     'Dont avoid planks.',
     // A move after a ruled-out one can be the alternative.
     'Avoid rows, not planks.',
+    'Avoid crunches, but not planks.',
     'Not planks, crunches!',
     'No sit-ups (planks)',
   ]

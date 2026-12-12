@@ -68,10 +68,14 @@ const NEGATING = /^(?:no|not|never|without|neither)$/
 // Only these carry a list on after a join ("no pulling, no hanging"): "avoid rows, not planks" spares the planks.
 const CONTINUING = /^(?:no|never|without)$/
 const AVOIDING = /^avoid(?:s|ed|ing)?$/
-// A word earlier in the clause that cancels the cue: "don't avoid planks", "dont avoid planks", "never
-// without a plank", "stop avoiding planks", "instead of avoiding rows", "rather than avoiding planks".
-const NEGATION_BEFORE = /^(?:no|not|never|without|nor|neither|cannot|avoid\w*|stop(?:s|ped|ping)?|quit(?:s|ting)?|forget(?:s|ting)?|ignor(?:e|es|ed|ing)|instead|rather|than|(?:do|does|did|is|are|was|were|ca|wo|should|would|could|must|need|have|has|had)n['’]?t)$/
+// A word earlier in the clause that cancels the cue: any n't word ("don't avoid planks", "mightn't avoid
+// planks"), the common ones written without the apostrophe ("dont avoid planks"; a bare "nt" ending would
+// also take "current" and "important"), "never without a plank", "stop avoiding planks", "instead of
+// avoiding rows", "rather than avoiding planks".
+const NEGATION_BEFORE = /^(?:no|not|never|without|nor|neither|cannot|avoid\w*|stop(?:s|ped|ping)?|quit(?:s|ting)?|forget(?:s|ting)?|ignor(?:e|es|ed|ing)|instead|rather|than|\w+n['’]t|(?:do|does|did|is|are|was|were|ca|wo|ai|sha|should|would|could|might|must|need|have|has|had)nt)$/
 const JOINS = new Set(['or', 'and', 'nor'])
+// Words that may stand between a comma and a contrasting "not": "avoid crunches, but not planks".
+const CONTRAST = /^(?:but|yet|though|although)$/
 // Words a ruled-out list may hold besides move names: determiners and the general names replies give
 // the held groups ("pulling work", "core-heavy hernia exercises", "any restricted movements").
 const LIST_WORDS = new Set(('any all the a an your other similar such as like including of kind kinds type types form forms ' +
@@ -97,8 +101,9 @@ const GENERAL_NOUNS = new Set('work move moves movement movements exercise exerc
 function isVerb(w) {
   return [w, w.replace(/(?:ing|e?s)$/, ''), w.replace(/ing$/, 'e'), w.replace(/ies$/, 'y')].some((base) => VERBS.has(base))
 }
-// Emphasis and quote marks close a list: in "**no pulling** kettlebell swings" the label ends at the
-// marks. A cancelling word behind them still counts ("**don't** avoid planks").
+// Emphasis and quote marks stop a list: in "**no pulling** kettlebell swings" the label ends at the
+// marks. Like a comma, they end an open list only where a sentence would, since "no overhead work,
+// planks **3 x 30 s**" suggests the planks. A cancelling word behind them still counts ("**don't** avoid planks").
 const MARK = /^["“”'’*_`]$/
 
 const GLOBAL = new Map()
@@ -160,15 +165,16 @@ function bracketAfter(t, tokens, j) {
 /**
  * Whether a list may end before tokens[j]. A colon ends it only at the end of the line, since what
  * follows a colon describes the last item ("planks: 3 x 30 s"). A list joined by bare commas with no
- * "or" or "and" yet (open) ends only where a sentence or bracket does: before another comma or a
- * bracket, its last item may be a suggestion with its details after ("no overhead work, planks, 3 x 30 s").
+ * "or" or "and" yet (open) ends only where a sentence or bracket does: before another comma, a bracket
+ * or an emphasis mark, its last item may be a suggestion with its details after ("no overhead work,
+ * planks, 3 x 30 s").
  */
 function endsList(tokens, j, open) {
   const next = tokens[j]
-  if (!next || next.s === '\n' || next.mark) return true
+  if (!next || next.s === '\n') return true
   if (['.', ';', '!', '?', ')', ']', '—', '–', '-'].includes(next.s)) return true
   if (next.s === ':') return !tokens[j + 1] || tokens[j + 1].s === '\n'
-  if (next.s === ',' || next.s === '(') return !open
+  if (next.s === ',' || next.s === '(' || next.mark) return !open
   return false
 }
 
@@ -263,8 +269,11 @@ function ruledOutSpans(t) {
     let flipped = false
     for (let b = i - 1; b >= 0 && (tokens[b].word || tokens[b].mark); b--) if (NEGATION_BEFORE.test(tokens[b].s)) flipped = true
     if (flipped) continue
-    // "Avoid rows, not planks" contrasts the planks with what was ruled out, so they are allowed.
-    if (s === 'not' && tokens[i - 1]?.s === ',' && cueBefore(tokens, i - 1)) continue
+    // "Avoid rows, not planks" and "avoid crunches, but not planks" contrast the planks with what was
+    // ruled out, so they are allowed.
+    let p = i - 1
+    while (tokens[p]?.mark || CONTRAST.test(tokens[p]?.s ?? '')) p--
+    if (s === 'not' && tokens[p]?.s === ',' && cueBefore(tokens, p)) continue
     const end = listEnd(t, tokens, k, cue)
     if (end != null) spans.push([start, end])
   }
