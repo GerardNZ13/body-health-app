@@ -57,6 +57,197 @@ export const HOLD_GROUPS = [
 
 export const HOLD_GROUP_IDS = HOLD_GROUPS.map((g) => g.id)
 
+// A move named only to rule it out is not a suggestion of it. Real replies wrote "(avoiding any
+// overhead pressing)", "no overhead reach", "without any heavy bracing or planks" and "completely
+// avoiding any restricted movements, rows, core compression exercises, or hanging", and lost safe moves
+// or whole tiers for it. A match is let through only when it sits inside a ruled-out list: a negating
+// word, then items made only of move names and the words below, ending where its sentence, bracket or
+// clause ends. Anything else beside a held move ("avoid arching your back in the plank", "no rest, kettlebell
+// swings", "no heavy rows", a number of sets) keeps the line held, so a doubtful line is still left out.
+const NEGATING = /^(?:no|not|never|without|neither)$/
+const AVOIDING = /^avoid(?:s|ed|ing)?$/
+// A negation earlier in the clause flips the cue ("don't avoid planks", "never without a plank").
+const NEGATION_BEFORE = /^(?:no|not|never|without|nor|neither|cannot|avoid\w*|\w+n['’]t)$/
+const JOINS = new Set(['or', 'and', 'nor'])
+// Words a ruled-out list may hold besides move names: determiners and the general names replies give
+// the held groups ("pulling work", "core-heavy hernia exercises", "any restricted movements").
+const LIST_WORDS = new Set(('any all the a an your other similar such as like including of kind kinds type types form forms ' +
+  'variation variations version versions listed restricted restriction restrictions prohibited barred held traditional risk risks risky ' +
+  'move moves movement movements exercise exercises work press presses pressing pull pulls pulling reach reaching ' +
+  'loading load loads motion motions position positions strain bracing brace compression pressure high-pressure ' +
+  'core core-heavy core-loading core-bracing core-pressure abdominal ab abs hernia hernia-risk hernia-risky hernia-list ' +
+  'hold holds holding breath').split(' '))
+// Kit and stance words only describe a named move ("kettlebell swings", "dead hangs from a bar"); on
+// their own after a negation ("no band, planks and bridges") they are not part of a ruled-out list.
+const BESIDE_MOVE_WORDS = new Set('kettlebell kettlebells kb dumbbell dumbbells db barbell band bands resistance dead bar from lifting lifts'.split(' '))
+// "Heavy" beside a held move ("avoid heavy swings") can invite a light one, so it only describes other items.
+const NOT_BESIDE_MOVE_WORDS = new Set(['heavy'])
+// A determiner inside an item starts the object of an instruction ("hold the plank", "pull the band
+// apart"), unless the word before it leads into one ("any of the", "dead hangs from a bar").
+const DETERMINERS = new Set(['the', 'a', 'an', 'your'])
+const BEFORE_DETERMINER = new Set(['any', 'all', 'other', 'of', 'from', 'as', 'like', 'including', 'such'])
+// A later item that starts with one of these and says more is an instruction, not another ruled-out
+// item: "no rows, hang from the bar", "avoid swings, press dumbbells overhead". A general word after it
+// ("pull work", "hold breath") names no move, so that item still counts.
+const VERBS = new Set('press pull reach hold brace load lift move work swing carry hang plank crunch row jerk snatch'.split(' '))
+
+const GLOBAL = new Map()
+function globalOf(pattern) {
+  if (!GLOBAL.has(pattern)) GLOBAL.set(pattern, new RegExp(pattern.source, pattern.flags.includes('g') ? pattern.flags : `${pattern.flags}g`))
+  return GLOBAL.get(pattern)
+}
+const ALL_PATTERNS = HOLD_GROUPS.flatMap((g) => g.patterns)
+
+function tokenize(t) {
+  const tokens = []
+  for (const m of t.matchAll(/[a-z0-9]+(?:['’-][a-z0-9]+)*|\n|[^\sa-z0-9]/g)) {
+    // Quote marks and markdown emphasis say nothing about where a list ends.
+    if (/^["“”'’*_`]$/.test(m[0])) continue
+    tokens.push({ s: m[0], start: m.index, end: m.index + m[0].length, word: /^[a-z0-9]/.test(m[0]) })
+  }
+  return tokens
+}
+
+/**
+ * One list item, tokens[from..to): null unless every word is a move name or a list word. later: the
+ * item follows a join without its own negating word, so it could instead start an instruction.
+ */
+function listItem(t, tokens, from, to, later) {
+  const start = tokens[from].start
+  const item = t.slice(start, tokens[to - 1].end)
+  const moves = ALL_PATTERNS.flatMap((p) => [...item.matchAll(globalOf(p))].map((m) => [m.index + start, m.index + start + m[0].length]))
+  const hasMove = moves.length > 0
+  if (later && hasMove && to - from > 1 && VERBS.has(tokens[from].s)) return null
+  for (let i = from; i < to; i++) {
+    const { s, start: a, end: b } = tokens[i]
+    if (i > from && DETERMINERS.has(s) && !BEFORE_DETERMINER.has(tokens[i - 1].s)) return null
+    // Some patterns match a stem ("crunch", "pull-down"), so a word a match reaches into is that move.
+    if (moves.some(([x, y]) => x < b && a < y)) continue
+    if (LIST_WORDS.has(s) || (hasMove ? BESIDE_MOVE_WORDS.has(s) : NOT_BESIDE_MOVE_WORDS.has(s))) continue
+    return null
+  }
+  return { hasMove }
+}
+
+/** Items joined by , or and nor / & inside brackets right after an item ("core bracing (planks/sit-ups)"). */
+function bracketAfter(t, tokens, j) {
+  if (tokens[j]?.s !== '(') return null
+  let k = j + 1
+  let hasMove = false
+  for (;;) {
+    let e = k
+    while (tokens[e]?.word && !JOINS.has(tokens[e].s)) e++
+    // Every bracketed item counts as later: "no planks (hang from the bar)" may say what to do instead.
+    const item = e > k && listItem(t, tokens, k, e, true)
+    if (!item) return null
+    hasMove ||= item.hasMove
+    const next = tokens[e]
+    if (next?.s === ')') return { j: e + 1, hasMove }
+    if (next?.s === ',' && JOINS.has(tokens[e + 1]?.s)) k = e + 2
+    else if (next && (next.s === ',' || next.s === '/' || next.s === '&' || JOINS.has(next.s))) k = e + 1
+    else return null
+  }
+}
+
+/**
+ * Whether a list may end before tokens[j]. A colon ends it only at the end of the line, since what
+ * follows a colon describes the last item ("planks: 3 x 30 s"). A list joined by bare commas with no
+ * "or" or "and" yet (open) ends only where a sentence or bracket does: before another comma or a
+ * bracket, its last item may be a suggestion with its details after ("no overhead work, planks, 3 x 30 s").
+ */
+function endsList(tokens, j, open) {
+  const next = tokens[j]
+  if (!next || next.s === '\n') return true
+  if (['.', ';', '!', '?', ')', ']', '—', '–', '-'].includes(next.s)) return true
+  if (next.s === ':') return !tokens[j + 1] || tokens[j + 1].s === '\n'
+  if (next.s === ',' || next.s === '(') return !open
+  return false
+}
+
+/**
+ * End of the ruled-out list starting at tokens[k], or null. avoid: the cue was "avoid" or "clear of",
+ * which rules out every item of a list ("avoiding any restricted movements, rows, ..., or hanging").
+ * After "no", "not", "never", "neither" or "without" a bare comma may instead end the negation and start a
+ * suggestion ("no core work, planks and crunches"), so there a comma list holds only while each item
+ * beside the comma is a move ("no rows, pull-downs, pull-ups") or once an "or" closes it ("no overhead
+ * pressing, pulling work, hernia-risk movements, or dead hangs"); "and" does not close it.
+ */
+function listEnd(t, tokens, k, avoid) {
+  let end = null
+  let join = null
+  let open = false
+  let unsure = false
+  let prevMove = false
+  for (;;) {
+    let cued = false
+    if (join && NEGATING.test(tokens[k]?.s ?? '')) {
+      k++
+      cued = true
+    }
+    let j = k
+    while (tokens[j]?.word && !JOINS.has(tokens[j].s)) j++
+    const item = j > k && listItem(t, tokens, k, j, !!join && !cued)
+    if (!item) break
+    let hasMove = item.hasMove
+    if (join === 'comma' && !cued) {
+      open = true
+      if (!avoid && !(prevMove && hasMove)) unsure = true
+    } else if (join === 'or') {
+      open = false
+      unsure = false
+    } else if (join === 'and') {
+      open = false
+    }
+    const bracket = bracketAfter(t, tokens, j)
+    if (bracket) {
+      j = bracket.j
+      hasMove ||= bracket.hasMove
+    }
+    prevMove = hasMove
+    if (!unsure && endsList(tokens, j, open)) end = tokens[j - 1].end
+    const next = tokens[j]
+    const word = next?.s === ',' && JOINS.has(tokens[j + 1]?.s) ? tokens[j + 1] : next
+    if (next?.s === ',' && word !== next) {
+      join = word.s === 'and' ? 'and' : 'or'
+      k = j + 2
+    } else if (next?.s === ',') {
+      join = 'comma'
+      k = j + 1
+    } else if (next && (next.s === '/' || next.s === 'or' || next.s === 'nor')) {
+      join = 'or'
+      k = j + 1
+    } else if (next && (next.s === '&' || next.s === 'and')) {
+      join = 'and'
+      k = j + 1
+    } else {
+      break
+    }
+  }
+  return end
+}
+
+/** Character ranges of the ruled-out lists in a lower-cased line. */
+function ruledOutSpans(t) {
+  const tokens = tokenize(t)
+  const spans = []
+  for (let i = 0; i < tokens.length; i++) {
+    const { s, word, start } = tokens[i]
+    if (!word) continue
+    let k
+    let avoid = false
+    if (NEGATING.test(s)) k = i + 1
+    else if (AVOIDING.test(s)) [k, avoid] = [i + 1, true]
+    else if (s === 'clear' && tokens[i + 1]?.s === 'of') [k, avoid] = [i + 2, true]
+    else continue
+    let flipped = false
+    for (let b = i - 1; b >= 0 && tokens[b].word; b--) if (NEGATION_BEFORE.test(tokens[b].s)) flipped = true
+    if (flipped) continue
+    const end = listEnd(t, tokens, k, avoid)
+    if (end != null) spans.push([start, end])
+  }
+  return spans
+}
+
 /** True when a clearance record says who cleared the group and when. */
 export function isCleared(record) {
   return !!(record && typeof record.by === 'string' && record.by.trim() && typeof record.on === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(record.on))
@@ -80,11 +271,17 @@ export function getHeldGroupIds(clearances) {
   return HOLD_GROUP_IDS.filter((id) => !isCleared(c[id]))
 }
 
-/** Ids of the held groups a piece of text touches. */
+/** Ids of the held groups a piece of text suggests: a mention inside a ruled-out list does not count. */
 export function heldGroupsInText(text, heldIds) {
   const t = (text || '').toLowerCase()
   if (!t) return []
-  return HOLD_GROUPS.filter((g) => heldIds.includes(g.id) && g.patterns.some((p) => p.test(t))).map((g) => g.id)
+  let spans
+  const suggested = (p) => {
+    if (!p.test(t)) return false
+    spans ??= ruledOutSpans(t)
+    return [...t.matchAll(globalOf(p))].some((m) => !spans.some(([a, b]) => a <= m.index && m.index + m[0].length <= b))
+  }
+  return HOLD_GROUPS.filter((g) => heldIds.includes(g.id) && g.patterns.some(suggested)).map((g) => g.id)
 }
 
 export function isExerciseHeld(exercise, heldIds) {
