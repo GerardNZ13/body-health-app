@@ -21,7 +21,6 @@ function getLocalInsights(options) {
     startWeight,
     goalWeight,
     firstLogDateKey,
-    timeZone,
     heightCm,
     age,
     rateKgPerWeek,
@@ -62,7 +61,7 @@ function getLocalInsights(options) {
     const start = startWeight ?? currentWeight
     const lost = start - currentWeight
     const pctLostFromStart = start > 0 ? ((lost / start) * 100) : 0
-    const startDateText = firstLogDateKey ? formatLongMonth(firstLogDateKey, timeZone) : null
+    const startDateText = firstLogDateKey ? formatLongMonth(firstLogDateKey) : null
     const journeyStart = startDateText
       ? `From where you started in ${startDateText}, you’re ${lost >= 0 ? `${lost.toFixed(1)} kg down` : `${Math.abs(lost).toFixed(1)} kg up`}.`
       : `From where you started, you’re ${lost >= 0 ? `${lost.toFixed(1)} kg down` : `${Math.abs(lost).toFixed(1)} kg up`}.`
@@ -636,7 +635,6 @@ export default function Weight() {
     startWeight,
     goalWeight,
     firstLogDateKey,
-    timeZone: dateUtils.timeZone,
     heightCm: personalDetails?.heightCm ?? null,
     age: personalDetails?.age ?? null,
     rateKgPerWeek,

@@ -36,49 +36,38 @@ export function addDaysToDateKey(dateKey, days) {
   return d.toISOString().slice(0, 10)
 }
 
-/** Short display: "Mon 16 Feb" in the given timezone. */
-export function formatDate(key, tz = DEFAULT_TZ) {
-  return new Date(key + 'T12:00:00').toLocaleDateString('en-GB', {
-    timeZone: tz,
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-  })
+/**
+ * A date key is already the profile's calendar day, so it is printed as that day: read at UTC noon and shown in UTC.
+ * Reading it at the device's noon and showing it on the profile's clock moved it a day whenever the device and the
+ * profile were more than 12 hours apart (a later day on a device behind the profile, an earlier one ahead of it).
+ */
+function formatDateKey(key, options) {
+  return new Date(key + 'T12:00:00Z').toLocaleDateString('en-GB', { ...options, timeZone: 'UTC' })
 }
 
-/** Weekday and day of month only: "Mon 16". Calendar math, so the same in every time zone. For one-week views. */
+/** Short display: "Mon 16 Feb". */
+export function formatDate(key) {
+  return formatDateKey(key, { weekday: 'short', month: 'short', day: 'numeric' })
+}
+
+/** Weekday and day of month only: "Mon 16". For one-week views. */
 export function formatWeekdayDay(key) {
-  return new Date(key + 'T12:00:00Z').toLocaleDateString('en-GB', { timeZone: 'UTC', weekday: 'short', day: 'numeric' })
+  return formatDateKey(key, { weekday: 'short', day: 'numeric' })
 }
 
 /** Table-style short: "16 Feb" (no weekday). */
-export function formatShortDate(key, tz = DEFAULT_TZ) {
-  return new Date(key + 'T12:00:00').toLocaleDateString('en-GB', {
-    timeZone: tz,
-    day: 'numeric',
-    month: 'short',
-  })
+export function formatShortDate(key) {
+  return formatDateKey(key, { day: 'numeric', month: 'short' })
 }
 
 /** Long display with year: "Mon, 16 Feb 2026". */
-export function formatLongDate(key, tz = DEFAULT_TZ) {
-  return new Date(key + 'T12:00:00').toLocaleDateString('en-GB', {
-    timeZone: tz,
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  })
+export function formatLongDate(key) {
+  return formatDateKey(key, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
 }
 
 /** Long month for journey text: "16 February 2026". */
-export function formatLongMonth(key, tz = DEFAULT_TZ) {
-  return new Date(key + 'T12:00:00').toLocaleDateString('en-GB', {
-    timeZone: tz,
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  })
+export function formatLongMonth(key) {
+  return formatDateKey(key, { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
 /**

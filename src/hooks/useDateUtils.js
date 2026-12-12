@@ -6,10 +6,10 @@ import {
   getWeekKeys as getWeekKeysBase,
   getDateKeyDaysAgo as getDateKeyDaysAgoBase,
   getDateKeyOffset,
-  formatDate as formatDateBase,
-  formatShortDate as formatShortDateBase,
-  formatLongDate as formatLongDateBase,
-  formatLongMonth as formatLongMonthBase,
+  formatDate,
+  formatShortDate,
+  formatLongDate,
+  formatLongMonth,
 } from '../utils/date'
 
 /**
@@ -27,10 +27,10 @@ export function useDateUtils() {
       getWeekKeys: (days = 7) => getWeekKeysBase(days, tz),
       getDateKeyDaysAgo: (days) => getDateKeyDaysAgoBase(days, tz),
       getDateKeyOffset,
-      formatDate: (key) => formatDateBase(key, tz),
-      formatShortDate: (key) => formatShortDateBase(key, tz),
-      formatLongDate: (key) => formatLongDateBase(key, tz),
-      formatLongMonth: (key) => formatLongMonthBase(key, tz),
+      formatDate,
+      formatShortDate,
+      formatLongDate,
+      formatLongMonth,
     }),
     [tz]
   )
