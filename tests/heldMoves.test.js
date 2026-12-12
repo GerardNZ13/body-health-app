@@ -309,7 +309,8 @@ test('safe uses of swing, roll-out and plank stay; lines that only resemble them
   ]
   for (const line of stays) assert.deepEqual(heldGroupsInText(line, NOTHING_CLEARED), [], line)
   const held = [
-    // A limb after a hyphen, "single" or "one", a swing counted per arm, or a swing of the bell, is the swing move.
+    // A limb after a hyphen or a count word ("single", "one"), a swing counted per arm, or a swing of the bell,
+    // is the swing move.
     'Single-arm swings, 3 x 10',
     'Single-leg swings, 3 x 8',
     'Single arm swings, 3 x 10',
@@ -328,10 +329,7 @@ test('safe uses of swing, roll-out and plank stay; lines that only resemble them
     'Kneeling rollout on a stability ball, 3 x 8',
     'Barbell rollouts: 3 x 6, then rest lying on your back.',
     'Lie on your back to rest after your ab rollouts.',
-    // A plank cue needs a push-up as the line's own move, the plank as the body's position (a cue word with
-    // the body named before it or "plank position" after it, or "<push-up word> plank position" right after
-    // the push-up or a colon), no number in the plank's sentence, and no hold, time, counted breaths, stay,
-    // rest, pause, until or then.
+    // Each of these breaks one of the conditions the PLANK comment in src/data/heldMoves.js lists.
     'Hold your body like a plank for 30 seconds.',
     'Keep your body straight like a plank, 3 x 20 seconds.',
     'Push-ups: 3 x 10, then 30 s in a plank.',
