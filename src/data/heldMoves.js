@@ -65,9 +65,12 @@ export const HOLD_GROUP_IDS = HOLD_GROUPS.map((g) => g.id)
 // clause ends. Anything else beside a held move ("avoid arching your back in the plank", "no rest, kettlebell
 // swings", "no heavy rows", a number of sets) keeps the line held, so a doubtful line is still left out.
 const NEGATING = /^(?:no|not|never|without|neither)$/
+// Only these carry a list on after a join ("no pulling, no hanging"): "avoid rows, not planks" spares the planks.
+const CONTINUING = /^(?:no|never|without)$/
 const AVOIDING = /^avoid(?:s|ed|ing)?$/
-// A negation earlier in the clause flips the cue ("don't avoid planks", "never without a plank").
-const NEGATION_BEFORE = /^(?:no|not|never|without|nor|neither|cannot|avoid\w*|\w+n['’]t)$/
+// A word earlier in the clause that cancels the cue: "don't avoid planks", "dont avoid planks", "never
+// without a plank", "stop avoiding planks", "instead of avoiding rows", "rather than avoiding planks".
+const NEGATION_BEFORE = /^(?:no|not|never|without|nor|neither|cannot|avoid\w*|stop(?:s|ped|ping)?|quit(?:s|ting)?|forget(?:s|ting)?|ignor(?:e|es|ed|ing)|instead|rather|than|(?:do|does|did|is|are|was|were|ca|wo|should|would|could|must|need|have|has|had)n['’]?t)$/
 const JOINS = new Set(['or', 'and', 'nor'])
 // Words a ruled-out list may hold besides move names: determiners and the general names replies give
 // the held groups ("pulling work", "core-heavy hernia exercises", "any restricted movements").
@@ -86,10 +89,17 @@ const NOT_BESIDE_MOVE_WORDS = new Set(['heavy'])
 // apart"), unless the word before it leads into one ("any of the", "dead hangs from a bar").
 const DETERMINERS = new Set(['the', 'a', 'an', 'your'])
 const BEFORE_DETERMINER = new Set(['any', 'all', 'other', 'of', 'from', 'as', 'like', 'including', 'such'])
-// A later item that starts with one of these and says more is an instruction, not another ruled-out
-// item: "no rows, hang from the bar", "avoid swings, press dumbbells overhead". A general word after it
-// ("pull work", "hold breath") names no move, so that item still counts.
+// A later item that names a move and starts with one of these, or its -s or -ing form, is an
+// instruction, not another ruled-out item: "no rows, hang from the bar", "avoid swings, pressing
+// dumbbells overhead". A general word right after the verb makes it a name again ("pulling work like rows").
 const VERBS = new Set('press pull reach hold brace load lift move work swing carry hang plank crunch row jerk snatch'.split(' '))
+const GENERAL_NOUNS = new Set('work move moves movement movements exercise exercises variation variations motion motions'.split(' '))
+function isVerb(w) {
+  return [w, w.replace(/(?:ing|e?s)$/, ''), w.replace(/ing$/, 'e'), w.replace(/ies$/, 'y')].some((base) => VERBS.has(base))
+}
+// Emphasis and quote marks close a list: in "**no pulling** kettlebell swings" the label ends at the
+// marks. A cancelling word behind them still counts ("**don't** avoid planks").
+const MARK = /^["“”'’*_`]$/
 
 const GLOBAL = new Map()
 function globalOf(pattern) {
@@ -101,9 +111,7 @@ const ALL_PATTERNS = HOLD_GROUPS.flatMap((g) => g.patterns)
 function tokenize(t) {
   const tokens = []
   for (const m of t.matchAll(/[a-z0-9]+(?:['’-][a-z0-9]+)*|\n|[^\sa-z0-9]/g)) {
-    // Quote marks and markdown emphasis say nothing about where a list ends.
-    if (/^["“”'’*_`]$/.test(m[0])) continue
-    tokens.push({ s: m[0], start: m.index, end: m.index + m[0].length, word: /^[a-z0-9]/.test(m[0]) })
+    tokens.push({ s: m[0], start: m.index, end: m.index + m[0].length, word: /^[a-z0-9]/.test(m[0]), mark: MARK.test(m[0]) })
   }
   return tokens
 }
@@ -117,7 +125,7 @@ function listItem(t, tokens, from, to, later) {
   const item = t.slice(start, tokens[to - 1].end)
   const moves = ALL_PATTERNS.flatMap((p) => [...item.matchAll(globalOf(p))].map((m) => [m.index + start, m.index + start + m[0].length]))
   const hasMove = moves.length > 0
-  if (later && hasMove && to - from > 1 && VERBS.has(tokens[from].s)) return null
+  if (later && hasMove && to - from > 1 && isVerb(tokens[from].s) && !GENERAL_NOUNS.has(tokens[from + 1].s)) return null
   for (let i = from; i < to; i++) {
     const { s, start: a, end: b } = tokens[i]
     if (i > from && DETERMINERS.has(s) && !BEFORE_DETERMINER.has(tokens[i - 1].s)) return null
@@ -157,7 +165,7 @@ function bracketAfter(t, tokens, j) {
  */
 function endsList(tokens, j, open) {
   const next = tokens[j]
-  if (!next || next.s === '\n') return true
+  if (!next || next.s === '\n' || next.mark) return true
   if (['.', ';', '!', '?', ')', ']', '—', '–', '-'].includes(next.s)) return true
   if (next.s === ':') return !tokens[j + 1] || tokens[j + 1].s === '\n'
   if (next.s === ',' || next.s === '(') return !open
@@ -165,14 +173,15 @@ function endsList(tokens, j, open) {
 }
 
 /**
- * End of the ruled-out list starting at tokens[k], or null. avoid: the cue was "avoid" or "clear of",
- * which rules out every item of a list ("avoiding any restricted movements, rows, ..., or hanging").
- * After "no", "not", "never", "neither" or "without" a bare comma may instead end the negation and start a
- * suggestion ("no core work, planks and crunches"), so there a comma list holds only while each item
+ * End of the ruled-out list starting at tokens[k], or null. cue 'avoid': "avoid" or "clear of", which
+ * rules out every item of a list ("avoiding any restricted movements, rows, ..., or hanging"). Cue 'no':
+ * "no", "never", "neither" or "without", after which a bare comma may instead end the negation and start
+ * a suggestion ("no core work, planks and crunches"), so there a comma list holds only while each item
  * beside the comma is a move ("no rows, pull-downs, pull-ups") or once an "or" closes it ("no overhead
- * pressing, pulling work, hernia-risk movements, or dead hangs"); "and" does not close it.
+ * pressing, pulling work, hernia-risk movements, or dead hangs"); "and" does not close it. Cue 'not':
+ * a bare comma ends the list, since "not planks, crunches" offers the crunches.
  */
-function listEnd(t, tokens, k, avoid) {
+function listEnd(t, tokens, k, cue) {
   let end = null
   let join = null
   let open = false
@@ -180,7 +189,7 @@ function listEnd(t, tokens, k, avoid) {
   let prevMove = false
   for (;;) {
     let cued = false
-    if (join && NEGATING.test(tokens[k]?.s ?? '')) {
+    if (join && CONTINUING.test(tokens[k]?.s ?? '')) {
       k++
       cued = true
     }
@@ -191,14 +200,17 @@ function listEnd(t, tokens, k, avoid) {
     let hasMove = item.hasMove
     if (join === 'comma' && !cued) {
       open = true
-      if (!avoid && !(prevMove && hasMove)) unsure = true
+      if (cue !== 'avoid' && !(prevMove && hasMove)) unsure = true
     } else if (join === 'or') {
       open = false
       unsure = false
     } else if (join === 'and') {
       open = false
     }
-    const bracket = bracketAfter(t, tokens, j)
+    // Moves in brackets after a general item are its examples ("core bracing (planks/sit-ups)"); after
+    // a move they may be its alternative ("no sit-ups (planks)").
+    let bracket = bracketAfter(t, tokens, j)
+    if (bracket?.hasMove && item.hasMove) bracket = null
     if (bracket) {
       j = bracket.j
       hasMove ||= bracket.hasMove
@@ -211,6 +223,7 @@ function listEnd(t, tokens, k, avoid) {
       join = word.s === 'and' ? 'and' : 'or'
       k = j + 2
     } else if (next?.s === ',') {
+      if (cue === 'not') break
       join = 'comma'
       k = j + 1
     } else if (next && (next.s === '/' || next.s === 'or' || next.s === 'nor')) {
@@ -226,6 +239,14 @@ function listEnd(t, tokens, k, avoid) {
   return end
 }
 
+/** Whether a cue comes before tokens[j] in the same sentence, across commas and joins. */
+function cueBefore(tokens, j) {
+  for (let b = j - 1; b >= 0 && (tokens[b].word || tokens[b].mark || tokens[b].s === ','); b--) {
+    if (NEGATING.test(tokens[b].s) || AVOIDING.test(tokens[b].s) || tokens[b].s === 'clear') return true
+  }
+  return false
+}
+
 /** Character ranges of the ruled-out lists in a lower-cased line. */
 function ruledOutSpans(t) {
   const tokens = tokenize(t)
@@ -234,15 +255,17 @@ function ruledOutSpans(t) {
     const { s, word, start } = tokens[i]
     if (!word) continue
     let k
-    let avoid = false
-    if (NEGATING.test(s)) k = i + 1
-    else if (AVOIDING.test(s)) [k, avoid] = [i + 1, true]
-    else if (s === 'clear' && tokens[i + 1]?.s === 'of') [k, avoid] = [i + 2, true]
+    let cue
+    if (NEGATING.test(s)) [k, cue] = [i + 1, s === 'not' ? 'not' : 'no']
+    else if (AVOIDING.test(s)) [k, cue] = [i + 1, 'avoid']
+    else if (s === 'clear' && tokens[i + 1]?.s === 'of') [k, cue] = [i + 2, 'avoid']
     else continue
     let flipped = false
-    for (let b = i - 1; b >= 0 && tokens[b].word; b--) if (NEGATION_BEFORE.test(tokens[b].s)) flipped = true
+    for (let b = i - 1; b >= 0 && (tokens[b].word || tokens[b].mark); b--) if (NEGATION_BEFORE.test(tokens[b].s)) flipped = true
     if (flipped) continue
-    const end = listEnd(t, tokens, k, avoid)
+    // "Avoid rows, not planks" contrasts the planks with what was ruled out, so they are allowed.
+    if (s === 'not' && tokens[i - 1]?.s === ',' && cueBefore(tokens, i - 1)) continue
+    const end = listEnd(t, tokens, k, cue)
     if (end != null) spans.push([start, end])
   }
   return spans
@@ -314,7 +337,8 @@ export function filterWorkoutResult(result, heldIds) {
 }
 
 /**
- * Remove every line of free text (an AI reply or a saved suggestion) that names a held move.
+ * Remove every line of free text (an AI reply or a saved suggestion) that suggests a held move: one
+ * naming it anywhere outside a ruled-out list ("avoiding any overhead pressing" names it only to rule it out).
  * Returns { text, removed } where removed counts the dropped lines.
  */
 export function filterSuggestionText(text, heldIds) {

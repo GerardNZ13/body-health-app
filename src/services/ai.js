@@ -158,7 +158,7 @@ Respond with a concrete workout in Bronze / Gold / Platinum+ format. For each ti
 
 /**
  * Workout suggestion for the Exercise page. Pass coachNotes only from a button press.
- * Held move groups go into the prompt, and any reply line that still names one is removed.
+ * Held move groups go into the prompt, and any reply line that still suggests one is removed.
  */
 export async function fetchExerciseSuggestion(provider, apiKey, { workoutType, weight = [], exerciseLogs = [], stepsToday, workLevel = null, bodyCheckIn = null, coachNotes = '', userEquipment = [], heldGroupIds = [] }) {
   const userPrompt = buildExerciseSuggestionPrompt({ workoutType, weight, exerciseLogs, stepsToday, workLevel, bodyCheckIn, coachNotes, userEquipment, heldGroupIds })

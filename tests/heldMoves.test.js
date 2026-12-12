@@ -241,6 +241,7 @@ test('a negating word lets a line through only when every held move on it sits i
     'Incline push-ups, 3 x 8 (not a plank).',
     'Glute bridge, 3 x 12, avoiding planks, crunches and sit-ups.',
     'Wall push-ups, without any overhead reach or pulling.',
+    '- **No overhead pressing**',
   ]
   for (const line of stays) assert.deepEqual(heldGroupsInText(line, NOTHING_CLEARED), [], line)
   const held = [
@@ -259,6 +260,23 @@ test('a negating word lets a line through only when every held move on it sits i
     'Avoid swings, press dumbbells overhead.',
     'No rows, hang from the bar.',
     'No planks (hang from bar).',
+    'No core work (hang from bar).',
+    'Avoid crunches, position the bar overhead.',
+    'Avoid swings, pressing dumbbells overhead.',
+    'Avoid crunches, pulling band apart.',
+    'No crunches, holding planks.',
+    // Emphasis and quote marks end a label, so the moves after it are suggested.
+    '- **No pulling** Kettlebell swings',
+    '"No rows" planks',
+    "**Don't** avoid planks",
+    'If you are cleared, stop avoiding planks.',
+    'Instead of avoiding rows, try them light.',
+    'Rather than avoiding planks, do them slowly.',
+    'Dont avoid planks.',
+    // A move after a ruled-out one can be the alternative.
+    'Avoid rows, not planks.',
+    'Not planks, crunches!',
+    'No sit-ups (planks)',
   ]
   for (const line of held) assert.notDeepEqual(heldGroupsInText(line, NOTHING_CLEARED), [], line)
 })

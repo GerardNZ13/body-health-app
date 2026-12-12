@@ -197,7 +197,11 @@ When you are feeling fully energised and want to push a little further, we can s
 // Single lines from real replies. RULED_OUT_LINES name held moves only to rule them out;
 // SUGGESTED_BESIDE_RULED_OUT suggest a held move in a line that also rules one out.
 export const RULED_OUT_LINES = [
-  // Gemini (gemini-3.5-flash-lite), Pull day with the full kit
+  // Gemini (gemini-3.5-flash-lite), Pull day with no equipment
+  'Looking at your recent sessions, you have been handling Gold-level work consistently, so I have included a solid path toward Platinum today if you are feeling energised. Please remember to respect your movement boundaries: we are completely avoiding overhead pressing, pulling work like rows or pull-downs, any hernia-risk movements, and dead hangs.',
+  // A local Qwen model, Pull day with kettlebells, dumbbells, a band and a pull-up bar
+  'Here is a **Safety-First Mobility and Stability Session** (replacing the Pull day) that avoids rows, pulls, overhead work, and hanging:',
+  // Gemini, Pull day with the full kit
   'Since today is a Pull session, we need to respect your current medical boundaries by completely avoiding rows, pull-downs, pull-ups, chin-ups, high pulls, dead hangs, and overhead pressing. Instead, we will focus on safe, effective pulling and back-supportive movements using your resistance band, dumbbells, or bodyweight, keeping in mind your equipment and current status.',
   // Gemini, Cardio day with no equipment
   '- Cool-down: 4 minutes of a standing hip flexor stretch and spinal mobility cat-cow on all fours (avoiding any plank holds).',
