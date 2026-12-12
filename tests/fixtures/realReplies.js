@@ -222,3 +222,33 @@ export const SUGGESTED_BESIDE_RULED_OUT = [
   // A local Qwen model, Pull day with the full kit
   '1. Band Rows (if cleared) or Seated Band Pullovers: If you are cleared for band rows, do 2 sets of 10. If NOT cleared, skip this.',
 ]
+
+// Single lines from real replies that share a word with a held move but suggest none: a knee swung in a
+// hip drill, a roll-out done lying on the back, a plank named as a push-up's body position, and a
+// position that is plank-free.
+export const SHARED_WORD_LINES = [
+  // A local Qwen model, Cardio day with no equipment
+  '5. Cool-down: 1 minute of 90/90 Hip Switch. Sit on the floor, knees bent at 90 degrees, gently swing one knee forward and the other back.',
+  // The same local model, Mobility day with the full kit
+  '4. Full Body Roll-Out: Lie on your back. Slowly walk your hands behind your head and lift your hips off the floor, rolling your spine up from the tailbone to the crown of your head. Hold the top position for 10 seconds, then roll down slowly. Repeat 5 times.',
+  // The same local model, Push day with no equipment
+  '1. Wall Push-Ups: 3 sets of 10-12 reps. Keep your body straight like a plank.',
+  // The same local model, another Push day with no equipment
+  '1. Decline Push-Ups: 3 sets of 8-10 reps. Feet elevated on a chair or bed, hands on the floor. This increases the load on the chest and shoulders. Keep your body in a rigid plank position (soft core, not braced). Breathe out on the push.',
+  // Gemini (gemini-3.5-flash-lite), Push day with no equipment
+  '- Knee Push-up or Floor Push-up: If you feel energised and your body is ready, start in a standard kneeling plank position (or full plank if accessible) with hands slightly wider than shoulder-width. Lower your chest smoothly to just above the floor and press powerfully back up. Do 4 sets of 8 to 12 reps.',
+  // Gemini, Mobility day with no equipment
+  '- Dynamic inchworm to gentle thoracic rotation (hinging at the hips, walking hands out to a comfortable plank-free position, and rotating).',
+]
+
+// A local Qwen model, Cardio day with the full kit: a move named after a plank, so it stays held though
+// the reply turns it into a hands-and-knees version.
+export const PLANK_NAMED_LINE = '4. Plank to Downward Dog: 8 reps. Since planks are restricted, do a modified version: On hands and knees, lift hips up and back, then return. This avoids the core compression of a plank.'
+
+// Moves from libraries Gemini (gemini-3.5-flash-lite) wrote for "Update workout suggestions" with the
+// full kit, copied unchanged: a push-up described from a plank position, and two kettlebell swings.
+export const GEMINI_LIBRARY_PUSH_UP = { name: 'Standard Floor Push-Up', description: 'Full plank position on toes, lower chest to floor and press back up with strong core engagement.' }
+export const GEMINI_LIBRARY_SWINGS = [
+  { name: 'Light Kettlebell Swings', description: 'Hinge and swing a 4kg kettlebell to elevate heart rate.' },
+  { name: 'Kettlebell Swings with 6kg', description: 'Dynamic hip hinge swings for high energy conditioning.' },
+]
