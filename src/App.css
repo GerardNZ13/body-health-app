@@ -16,8 +16,11 @@
   z-index: 10;
 }
 
+/* The tabs wrap onto another row rather than overflow: a row wider than a phone
+   screen widens the whole page, so it scrolls sideways and stays shifted. */
 .nav-center {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.25rem;
   justify-content: center;
   flex: 1;
@@ -29,6 +32,19 @@
   border-radius: var(--radius-sm);
   font-weight: 500;
   text-decoration: none;
+  white-space: nowrap;
+}
+
+/* Tighter spacing lets Dashboard, Weight & Body and Exercise share the first row
+   down to a 360 px screen, so the tabs take two rows instead of three. */
+@media (max-width: 600px) {
+  .nav {
+    padding: 0.5rem 0.75rem;
+  }
+
+  .nav a {
+    padding: 0.5rem 0.625rem;
+  }
 }
 
 .nav a:hover {
