@@ -566,6 +566,7 @@ export default function Weight() {
   const handleSaveAiKey = () => {
     setAiApiKey(aiKeyInput.trim())
     setAiKeyInput('')
+    setAiError('')
   }
 
   // Only a button press sends the user's "About me, for the coach" notes; automatic runs after a new entry do not.
