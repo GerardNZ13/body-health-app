@@ -300,35 +300,73 @@ test('safe uses of swing, roll-out and plank stay; lines that only resemble them
   const stays = [
     'Leg swings: 10 each side, one hand on a wall.',
     'Stand on one foot and swing your leg forward and back.',
+    'March on the spot and swing both arms, 2 minutes.',
     'Spinal roll-out: lying on your back, knees bent, roll your spine down one bone at a time.',
     'Lying on your back with knees bent, do a slow spinal roll-out.',
     'Kneeling press-ups: knees down, body straight like a plank, 3 x 8. Avoid holding your breath.',
-    'From a high plank position, lower into a push-up and press back up.',
+    'Push-ups: from a high plank position, lower your chest and press back up.',
+    'Push-ups: high plank position, hands under your shoulders, lower your chest to the floor.',
   ]
   for (const line of stays) assert.deepEqual(heldGroupsInText(line, NOTHING_CLEARED), [], line)
   const held = [
-    // A limb joined by a hyphen, or a swing of the bell, is the swing move.
+    // A limb after a hyphen, "single" or "one", a swing counted per arm, or a swing of the bell, is the swing move.
     'Single-arm swings, 3 x 10',
     'Single-leg swings, 3 x 8',
+    'Single arm swings, 3 x 10',
+    'Single leg swings, 3 x 8',
+    'One arm swings: 3 x 12 each side',
+    'Swings each arm, 3 x 10',
     'Swing the kettlebell between your legs.',
     'Let the bell swing back between your legs.',
-    // A roll-out is an ab rollout unless the line lies on the back and names no kneeling, wheel, ball, bar or weight.
+    // A roll-out is an ab rollout unless it is a spinal or body roll-out, lying on the back, with no kneeling,
+    // wheel, ball, bar or weight on the line.
     'Rollouts: 3 x 8',
+    'Rollouts: 3 x 8, lying on your back between sets to rest',
+    'Stretch on your back, then roll-outs 3 x 8.',
+    'Body roll-outs: 3 x 8',
+    'Body roll-outs on a stability ball, then lie on your back to rest.',
     'Kneeling rollout on a stability ball, 3 x 8',
     'Barbell rollouts: 3 x 6, then rest lying on your back.',
     'Lie on your back to rest after your ab rollouts.',
-    // A plank cue needs a push-up on its line, a position phrase, and no hold or time.
+    // A plank cue needs a push-up as the line's own move, a cue word or "<push-up word> plank position" right
+    // after the push-up or a colon, and no hold, time, counted breaths, stay, rest, pause, until or then.
     'Hold your body like a plank for 30 seconds.',
     'Keep your body straight like a plank, 3 x 20 seconds.',
     'Push-ups: 3 x 10, then 30 s in a plank.',
+    'Push-ups: 3 x 10, then a 30-second plank position.',
+    'Push-ups 3 x 10, then a 1-minute plank position.',
+    'Push-ups: 3 x 10, then in a plank position for thirty seconds.',
+    'Push-ups x 10, then a high plank position for five breaths.',
+    'Push-ups: 3 x 10, then get into a plank position and stay there until your core shakes.',
+    'Push-ups: get into a plank position for thirty seconds.',
+    'Push-ups: get into a plank position until your arms tire.',
+    'Push-ups: from a high plank position, five slow breaths at the top.',
+    'Push-ups: 3 x 8. Then lower to a forearm plank position and stay there.',
+    'Push-ups, then side plank position, 3 per side.',
     'Push-ups, then hold a high plank.',
     'Push-ups in a plank position, holding each rep at the bottom.',
     'Isometric push-up: stay in a plank position.',
+    'Push-ups, plank position, 3 rounds',
+    'Push-ups, high plank position, 3 rounds',
+    'Push-ups and a full plank position, 3 rounds',
+    'Push-ups: 3 x 10. Rest in a plank between sets.',
     'Plank to push-up: 3 x 6',
     'Push-up to side plank, 3 x 5',
+    'Push-up to side plank position, 3 x 5',
     'Push-ups and planks, 3 rounds',
+    'Push-ups and plank position, 3 rounds',
     'Push-up position plank, 3 rounds',
+    'Push-up position: like a plank, arms straight under your shoulders.',
+    'Shoulder taps (or push-ups): keep your body like a plank.',
+    'Lie face down and press up into a plank.',
+    'From a high plank position, lower into a push-up and press back up.',
     'Shoulder taps from a high plank, 3 x 10',
+    'Shoulder taps from a high plank (push-up position), 3 x 10',
+    'Shoulder taps: in a high plank (push-up position), tap the opposite shoulder, 3 x 10 each side.',
+    'Shoulder taps: from a high plank, press up tall through your hands and tap each shoulder, 3 x 10 each side.',
+    'Push-ups x 10, then shoulder taps from a high plank, 3 x 10.',
+    'Up-downs: from a high plank (push-up position), lower to your forearms and back up, 3 x 6.',
+    'Up-downs: from a high plank, lower to your forearms, then press up again, 3 x 6.',
   ]
   for (const line of held) assert.deepEqual(heldGroupsInText(line, NOTHING_CLEARED), ['hernia'], line)
 })
