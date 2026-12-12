@@ -301,7 +301,9 @@ test('safe uses of swing, roll-out and plank stay; lines that only resemble them
     'Leg swings: 10 each side, one hand on a wall.',
     'Stand on one foot and swing your leg forward and back.',
     'Spinal roll-out: lying on your back, knees bent, roll your spine down one bone at a time.',
+    'Lying on your back with knees bent, do a slow spinal roll-out.',
     'Kneeling press-ups: knees down, body straight like a plank, 3 x 8. Avoid holding your breath.',
+    'From a high plank position, lower into a push-up and press back up.',
   ]
   for (const line of stays) assert.deepEqual(heldGroupsInText(line, NOTHING_CLEARED), [], line)
   const held = [
