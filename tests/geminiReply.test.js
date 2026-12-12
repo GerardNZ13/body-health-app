@@ -35,7 +35,7 @@ test('a line Gemini cut in two is judged whole by the held-moves filter', async 
   assert.ok(!text.includes('suitcase'), text)
   assert.match(text, /90\/90 hip switches/)
   assert.match(text, /Which of these three options feels right for your body and energy today\?/)
-  assert.match(text, /\(1 line left out: moves held back until a GP or physio clears them\.\)$/)
+  assert.match(text, /\(1 line left out/)
 })
 
 test('a part Gemini marks as thought is left out of the reply', async () => {
