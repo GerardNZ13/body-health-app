@@ -7,30 +7,12 @@
  * Also factors in recent days (last 7): if steps/workouts have been high for several days,
  * recommends "hit minimums and rest" so the user doesn't overdo it.
  */
+import { getDateKeyOffset } from './date.js'
 
-/** Get YYYY-MM-DD for n days before dateKey (dateKey is YYYY-MM-DD). */
-function getDateKeyDaysAgo(dateKey, days) {
-  if (!dateKey || days <= 0) return dateKey
-  const [y, m, d] = dateKey.split('-').map(Number)
-  const date = new Date(y, m - 1, d)
-  date.setDate(date.getDate() - days)
-  return date.toISOString().slice(0, 10)
-}
-
-/** Last 7 day keys including today (today first). */
-function getLast7DayKeys(todayKey) {
-  if (!todayKey) return []
-  const keys = []
-  for (let i = 0; i < 7; i++) keys.push(i === 0 ? todayKey : getDateKeyDaysAgo(todayKey, i))
-  return keys
-}
-
-/** Last N day keys including today (today first). */
+/** Last N day keys including today (today first), as consecutive calendar days in every device time zone. */
 function getLastNDayKeys(todayKey, n) {
   if (!todayKey || n <= 0) return []
-  const keys = []
-  for (let i = 0; i < n; i++) keys.push(i === 0 ? todayKey : getDateKeyDaysAgo(todayKey, i))
-  return keys
+  return Array.from({ length: n }, (_, i) => getDateKeyOffset(todayKey, i))
 }
 
 /** True if log is a designated rest day (no workout, intentional rest). */
@@ -65,7 +47,7 @@ function dayAllRingsMet(log, stepsGoal, activityKcalGoal, workoutMinsGoal, movem
  * @returns {{ stepsMetCount: number, workoutCount: number, allRingsMetCount: number }}
  */
 function getRecentLoad(recentLogs, todayKey, stepsGoal, ringGoals = {}) {
-  const dayKeys = getLast7DayKeys(todayKey)
+  const dayKeys = getLastNDayKeys(todayKey, 7)
   const byDate = new Map()
   for (const log of recentLogs || []) {
     if (!log.date) continue
