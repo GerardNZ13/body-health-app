@@ -10,6 +10,7 @@ import { AI_LIBRARY, HELD_NAMES as AI_HELD_NAMES, GEMINI_PULL_WITHOUT_CURLS } fr
 import {
   LOCAL_PUSH_REPLY, LOCAL_PUSH_PLANCHE_REPLY, GEMINI_PULL_REPLIES, GEMINI_PULL_KIT_REPLY, GEMINI_LIBRARY_PULLS,
   GEMINI_CARDIO_KIT_REPLY, GEMINI_CARDIO_GOLD, GEMINI_INSIGHTS_REPLIES, RULED_OUT_LINES, SUGGESTED_BESIDE_RULED_OUT,
+  SHARED_WORD_LINES, PLANK_NAMED_LINE, GEMINI_LIBRARY_PUSH_UP, GEMINI_LIBRARY_SWINGS,
 } from './fixtures/realReplies.js'
 
 // Typed from the approved plan: 25 of the 75 built-in moves are held.
@@ -283,6 +284,51 @@ test('a negating word lets a line through only when every held move on it sits i
     'No sit-ups (planks)',
   ]
   for (const line of held) assert.notDeepEqual(heldGroupsInText(line, NOTHING_CLEARED), [], line)
+})
+
+// Real replies used a held move's word in another sense and lost a safe move for it.
+test('real replies: a knee swing, a roll-out on the back and a plank as a push-up cue stay; real swings and a plank-named move do not', () => {
+  for (const line of SHARED_WORD_LINES) assert.deepEqual(heldGroupsInText(line, NOTHING_CLEARED), [], line)
+  assert.deepEqual(heldGroupsInText(PLANK_NAMED_LINE, NOTHING_CLEARED), ['hernia'])
+  const library = { push: { platinum: [GEMINI_LIBRARY_PUSH_UP] }, cardio: { gold: GEMINI_LIBRARY_SWINGS } }
+  const filtered = filterLibrary(library, NOTHING_CLEARED)
+  assert.deepEqual(filtered.push.platinum.map((e) => e.name), ['Standard Floor Push-Up'])
+  assert.deepEqual(filtered.cardio.gold, [])
+})
+
+test('safe uses of swing, roll-out and plank stay; lines that only resemble them are still held', () => {
+  const stays = [
+    'Leg swings: 10 each side, one hand on a wall.',
+    'Stand on one foot and swing your leg forward and back.',
+    'Spinal roll-out: lying on your back, knees bent, roll your spine down one bone at a time.',
+    'Kneeling press-ups: knees down, body straight like a plank, 3 x 8. Avoid holding your breath.',
+  ]
+  for (const line of stays) assert.deepEqual(heldGroupsInText(line, NOTHING_CLEARED), [], line)
+  const held = [
+    // A limb joined by a hyphen, or a swing of the bell, is the swing move.
+    'Single-arm swings, 3 x 10',
+    'Single-leg swings, 3 x 8',
+    'Swing the kettlebell between your legs.',
+    'Let the bell swing back between your legs.',
+    // A roll-out is an ab rollout unless the line lies on the back and names no kneeling, wheel, ball, bar or weight.
+    'Rollouts: 3 x 8',
+    'Kneeling rollout on a stability ball, 3 x 8',
+    'Barbell rollouts: 3 x 6, then rest lying on your back.',
+    'Lie on your back to rest after your ab rollouts.',
+    // A plank cue needs a push-up on its line, a position phrase, and no hold or time.
+    'Hold your body like a plank for 30 seconds.',
+    'Keep your body straight like a plank, 3 x 20 seconds.',
+    'Push-ups: 3 x 10, then 30 s in a plank.',
+    'Push-ups, then hold a high plank.',
+    'Push-ups in a plank position, holding each rep at the bottom.',
+    'Isometric push-up: stay in a plank position.',
+    'Plank to push-up: 3 x 6',
+    'Push-up to side plank, 3 x 5',
+    'Push-ups and planks, 3 rounds',
+    'Push-up position plank, 3 rounds',
+    'Shoulder taps from a high plank, 3 x 10',
+  ]
+  for (const line of held) assert.deepEqual(heldGroupsInText(line, NOTHING_CLEARED), ['hernia'], line)
 })
 
 // A real reply for a Pull day with the full kit pulled a band held under the feet.

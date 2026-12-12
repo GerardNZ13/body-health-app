@@ -14,6 +14,34 @@
 // A clause ends at . ; : , ! or ?, so "No rest between sets; hold your breath" stays held.
 const NOT_NEGATED = String.raw`(?<!\b(?:avoid\w*|not|no|never|don['’]t|without)\b[^.;:,!?]*)`
 
+// A swing of the arms, legs or one knee is not a swing move: an arm swing while marching, leg swings, or
+// a 90/90 hip switch that swings one knee (as a real local model reply put it). A limb joined by a hyphen
+// names the swing move itself ("single-arm swing", "single-leg swing"), so it stays held.
+const SWING = /(?<!(?<![\w-])(?:arms?|legs?|knees?) )\bswings?\b(?! (?:(?:one|your|the|both|each|either|other) ){0,2}(?:arms?|legs?|knees?|foot|feet)\b)/
+
+// A plank named as the body position of a push-up or press-up is that push-up's form, not a plank hold:
+// real replies cued "keep your body straight like a plank", "in a rigid plank position", "start in a
+// standard kneeling plank position (or full plank if accessible)" and "full plank position on toes". So a
+// plank is let through only when its line names a push-up, the plank sits in a position phrase, and
+// nothing on the line holds or times it. A plank named as the move ("plank to push-up", "push-up to side
+// plank", "push-ups, then 30 s in a plank") stays held. "Plank-free" says there is no plank.
+// Patterns run on one line at a time, so . reaches the whole line and no further.
+const PUSH_UP = String.raw`\b(?:push|press)[- ]?ups?\b`
+const PLANK_WORDS = String.raw`(?:(?:a|an|the|your)\s+)?(?:(?:full|high|standard|kneeling|knee|modified|rigid|solid|strong|straight|straight-arm|neutral)[\s-]+)*`
+const PLANK_CUE_BEFORE = String.raw`\b(?:like|as|from|in|into)\s+${PLANK_WORDS}`
+const PLANK_ALTERNATIVE = String.raw`\bposition\s*\(\s*(?:or|and)\s+${PLANK_WORDS}`
+const HOLD_OR_TIME = String.raw`(?:(?<!breath[- ]?)\bhold(?:s|ing)?\b(?!\s+(?:your\s+|the\s+)?breath)|\bheld\b|\bisometric\b|\bstatic\b|\b\d+\s*(?:(?:-|to)\s*\d+\s*)?(?:s|secs?|seconds?|mins?|minutes?)\b)`
+const PLANK = new RegExp(String.raw`\bplanks?\b(?!-free)` +
+  String.raw`(?:(?<!${PLANK_CUE_BEFORE}planks?)(?<!${PLANK_ALTERNATIVE}planks?)(?!\s+position)` +
+  String.raw`|(?<!${PUSH_UP}.*)(?!.*${PUSH_UP})|(?<=${HOLD_OR_TIME}.*)|(?=.*${HOLD_OR_TIME}))`)
+
+// A roll-out done lying on your back is not an ab rollout: a real local model reply named a spinal roll-up
+// "Full Body Roll-Out: Lie on your back". An ab rollout is done kneeling or from a plank, on a wheel, ball,
+// bar or weights, so a line that names any of those keeps its roll-out held.
+const ON_BACK = String.raw`\b(?:on\s+(?:your|the)\s+back|supine)\b`
+const ROLLOUT_KIT = String.raw`\b(?:abs?|kneel\w*|on\s+(?:your\s+|both\s+)?knees|wheel|barbell|bar|ball|dumbbells?|kettlebells?|sliders?|towel|planks?)\b`
+const ROLL_OUT = new RegExp(String.raw`roll-?outs?\b(?:(?<!${ON_BACK}.*)(?!.*${ON_BACK})|(?<=${ROLLOUT_KIT}.*)|(?=.*${ROLLOUT_KIT}))`)
+
 export const HOLD_GROUPS = [
   {
     id: 'overhead',
@@ -42,10 +70,10 @@ export const HOLD_GROUPS = [
     id: 'hernia',
     label: 'Hernia list',
     examples: 'kettlebell swings, planks, sit-ups, crunches, ab wheel rollouts, heavy carries, breath-holding',
-    // An arm swing while marching is not a swing move; only the swing itself is held. A planche (a
-    // tuck planche hold or a pseudo-planche push-up, as a real local model reply put it) braces the
-    // body on straight arms leaning further forward than a plank, so it is held with planks.
-    patterns: [/(?<!arm )\bswings?\b(?! (?:your |the |both )?arms)/, /\bplanks?\b/, /\bplanche/, /sit-?ups?\b/, /\bcrunch/, /\bcarr(y|ies)\b/, /farmer/, /suitcase/, /mountain climber/, /bear crawl/, new RegExp(NOT_NEGATED + 'breath-?hold'), new RegExp(NOT_NEGATED + '\\bhold(ing)? (your|the) breath'), new RegExp(NOT_NEGATED + 'valsalva'), /\bv-?ups?\b/, /hanging (leg|knee) raise/, /ab[- ]?wheel/, /roll-?outs?\b/],
+    // SWING, PLANK and ROLL_OUT above let through lines that only share the word. A planche (a tuck
+    // planche hold or a pseudo-planche push-up, as a real local model reply put it) braces the body on
+    // straight arms leaning further forward than a plank, so it is held with planks.
+    patterns: [SWING, PLANK, /\bplanche/, /sit-?ups?\b/, /\bcrunch/, /\bcarr(y|ies)\b/, /farmer/, /suitcase/, /mountain climber/, /bear crawl/, new RegExp(NOT_NEGATED + 'breath-?hold'), new RegExp(NOT_NEGATED + '\\bhold(ing)? (your|the) breath'), new RegExp(NOT_NEGATED + 'valsalva'), /\bv-?ups?\b/, /hanging (leg|knee) raise/, /ab[- ]?wheel/, ROLL_OUT],
   },
   {
     id: 'dead-hang',
